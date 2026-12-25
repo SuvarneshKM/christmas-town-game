@@ -8,6 +8,12 @@ import {
   createInitialState,
   type EngineState,
 } from "@/lib/sceneforge";
+import {
+  clampVolume,
+  DEFAULT_MIXER_VOLUMES,
+  type AudioChannel,
+  type MixerVolumes,
+} from "@/lib/audio/config";
 
 export type DrawerTab = "inventory" | "evidence" | "log" | null;
 
@@ -18,9 +24,12 @@ interface GameStoreState {
   hasActiveSave: boolean;
   lastSavedAt: number | null;
   lastError: string | null;
+
   audioMuted: boolean;
-  audioVolume: number;
+  mixer: MixerVolumes;
+  radioFilterEnabled: boolean;
   showSubtitles: boolean;
+  mixerOpen: boolean;
   drawerTab: DrawerTab;
   hasHydrated: boolean;
 
@@ -28,7 +37,10 @@ interface GameStoreState {
   startNewGame: () => void;
   choose: (choiceId: string) => void;
   toggleMute: () => void;
-  setAudioVolume: (volume: number) => void;
+  setChannelVolume: (channel: AudioChannel, value: number) => void;
+  toggleRadioFilter: () => void;
+  resetMixer: () => void;
+  setMixerOpen: (open: boolean) => void;
   toggleSubtitles: () => void;
   setDrawerTab: (tab: DrawerTab) => void;
   clearError: () => void;
@@ -42,9 +54,12 @@ export const useGameStore = create<GameStoreState>()(
       hasActiveSave: false,
       lastSavedAt: null,
       lastError: null,
+
       audioMuted: false,
-      audioVolume: 0.85,
+      mixer: { ...DEFAULT_MIXER_VOLUMES },
+      radioFilterEnabled: true,
       showSubtitles: true,
+      mixerOpen: false,
       drawerTab: null,
       hasHydrated: false,
 
@@ -82,8 +97,25 @@ export const useGameStore = create<GameStoreState>()(
 
       toggleMute: () => set((state) => ({ audioMuted: !state.audioMuted })),
 
-      setAudioVolume: (volume) =>
-        set({ audioVolume: Math.max(0, Math.min(1, volume)) }),
+      setChannelVolume: (channel, value) =>
+        set((state) => ({
+          mixer: {
+            ...state.mixer,
+            [channel]: clampVolume(value),
+          },
+        })),
+
+      toggleRadioFilter: () =>
+        set((state) => ({ radioFilterEnabled: !state.radioFilterEnabled })),
+
+      resetMixer: () =>
+        set({
+          mixer: { ...DEFAULT_MIXER_VOLUMES },
+          radioFilterEnabled: true,
+          audioMuted: false,
+        }),
+
+      setMixerOpen: (open) => set({ mixerOpen: open }),
 
       toggleSubtitles: () =>
         set((state) => ({ showSubtitles: !state.showSubtitles })),
@@ -114,9 +146,21 @@ export const useGameStore = create<GameStoreState>()(
         hasActiveSave: state.hasActiveSave,
         lastSavedAt: state.lastSavedAt,
         audioMuted: state.audioMuted,
-        audioVolume: state.audioVolume,
+        mixer: state.mixer,
+        radioFilterEnabled: state.radioFilterEnabled,
         showSubtitles: state.showSubtitles,
       }),
+      merge: (persisted, current) => {
+        const data = (persisted ?? {}) as Partial<GameStoreState>;
+        return {
+          ...current,
+          ...data,
+          mixer: {
+            ...DEFAULT_MIXER_VOLUMES,
+            ...(data.mixer ?? {}),
+          },
+        };
+      },
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);
       },

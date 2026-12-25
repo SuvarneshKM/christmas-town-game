@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --background: #07090d;
+  --background: #06080c;
   --foreground: #eceef2;
   --accent-crimson: #991b1b;
   --accent-amber: #d97706;
-  --panel-bg: rgba(10, 14, 21, 0.78);
+  --panel-bg: rgba(9, 12, 18, 0.8);
   --panel-border: rgba(255, 255, 255, 0.09);
 }
 
@@ -29,10 +29,10 @@ body {
     opacity: 0;
   }
   12% {
-    opacity: 0.7;
+    opacity: 0.72;
   }
   88% {
-    opacity: 0.45;
+    opacity: 0.44;
   }
   100% {
     transform: translate3d(var(--drift, 24px), 110vh, 0);
@@ -40,19 +40,83 @@ body {
   }
 }
 
+@keyframes fogDriftLeft {
+  0% {
+    transform: translate3d(-8%, 0, 0) scale(1.06);
+  }
+  50% {
+    transform: translate3d(6%, -2%, 0) scale(1.12);
+  }
+  100% {
+    transform: translate3d(-8%, 0, 0) scale(1.06);
+  }
+}
+
+@keyframes fogDriftRight {
+  0% {
+    transform: translate3d(8%, 0, 0) scale(1.08);
+  }
+  50% {
+    transform: translate3d(-6%, 2%, 0) scale(1.14);
+  }
+  100% {
+    transform: translate3d(8%, 0, 0) scale(1.08);
+  }
+}
+
+@keyframes lanternFlicker {
+  0%,
+  18%,
+  22%,
+  56%,
+  100% {
+    opacity: 0.85;
+  }
+  20% {
+    opacity: 0.35;
+  }
+  58% {
+    opacity: 0.55;
+  }
+  60% {
+    opacity: 0.92;
+  }
+  84% {
+    opacity: 0.68;
+  }
+}
+
 @keyframes pulseGlow {
   0%,
   100% {
-    opacity: 0.45;
+    opacity: 0.42;
   }
   50% {
-    opacity: 0.85;
+    opacity: 0.88;
+  }
+}
+
+@keyframes subtleGrainShift {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-1%, 1%);
+  }
+  50% {
+    transform: translate(1%, -1%);
+  }
+  75% {
+    transform: translate(-1%, -0.5%);
+  }
+  100% {
+    transform: translate(0, 0);
   }
 }
 
 .snowflake {
   position: absolute;
-  top: -10px;
+  top: -12px;
   border-radius: 9999px;
   background: rgba(226, 232, 240, 0.72);
   pointer-events: none;
@@ -61,23 +125,59 @@ body {
   animation-iteration-count: infinite;
 }
 
-.vignette-overlay {
-  background: radial-gradient(
-    ellipse at center,
-    transparent 34%,
-    rgba(3, 5, 9, 0.62) 74%,
-    rgba(2, 3, 6, 0.94) 100%
-  );
+.fog-layer-a {
+  animation: fogDriftLeft 34s ease-in-out infinite;
 }
 
-.film-grain {
-  background-image: radial-gradient(
-    rgba(255, 255, 255, 0.03) 0.5px,
-    transparent 0.5px
-  );
-  background-size: 3px 3px;
+.fog-layer-b {
+  animation: fogDriftRight 42s ease-in-out infinite;
+}
+
+.flicker-light {
+  animation: lanternFlicker 7.5s ease-in-out infinite;
 }
 
 .ambient-pulse {
   animation: pulseGlow 5.5s ease-in-out infinite;
+}
+
+.film-grain {
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.04) 0.5px, transparent 0.5px),
+    radial-gradient(rgba(0, 0, 0, 0.25) 0.5px, transparent 0.5px);
+  background-size: 3px 3px, 5px 5px;
+  animation: subtleGrainShift 0.8s steps(2) infinite;
+}
+
+.vignette-overlay {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 30%,
+    rgba(2, 4, 8, 0.62) 72%,
+    rgba(1, 2, 5, 0.96) 100%
+  );
+}
+
+.letterbox-bar {
+  background: linear-gradient(180deg, rgba(2, 3, 6, 0.92), transparent);
+}
+
+.letterbox-bar-bottom {
+  background: linear-gradient(0deg, rgba(2, 3, 6, 0.92), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflake,
+  .fog-layer-a,
+  .fog-layer-b,
+  .flicker-light,
+  .ambient-pulse,
+  .film-grain {
+    animation: none !important;
+  }
+
+  .snowflake {
+    opacity: 0.2 !important;
+    transform: translate3d(0, 35vh, 0) !important;
+  }
 }

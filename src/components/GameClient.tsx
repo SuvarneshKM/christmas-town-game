@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   AlertCircle,
   Bell,
@@ -13,9 +13,10 @@ import {
   History,
   Lock,
   Package,
-  Play,
+  Radio,
   RotateCcw,
   Save,
+  SlidersHorizontal,
   Subtitles,
   Volume2,
   VolumeX,
@@ -28,44 +29,52 @@ import {
   type DialogueLine,
   type ResolvedChoice,
 } from "@/lib/sceneforge";
+import { estimateReadingDurationMs } from "@/lib/audio/config";
 import { audioManager, type AudioSnapshot } from "@/lib/audio/manager";
 import { useGameStore } from "@/store/gameStore";
 import { AtmosphereBackdrop } from "./AtmosphereBackdrop";
 import { SnowOverlay } from "./SnowOverlay";
 import { GameDrawer } from "./GameDrawer";
+import { AudioMixerPanel } from "./AudioMixerPanel";
+import { ExperienceGate } from "./ExperienceGate";
 
 const TONE_STYLES = {
   cautious:
-    "border-zinc-700/80 bg-zinc-900/65 hover:border-slate-400/70 hover:bg-slate-900/75",
+    "border-zinc-700/80 bg-zinc-950/70 hover:border-slate-400/70 hover:bg-slate-900/80",
   curious:
-    "border-amber-900/50 bg-zinc-900/65 hover:border-amber-500/70 hover:bg-amber-950/25",
+    "border-amber-900/50 bg-zinc-950/70 hover:border-amber-500/70 hover:bg-amber-950/30",
   bold:
-    "border-red-900/60 bg-zinc-900/65 hover:border-red-500/70 hover:bg-red-950/30",
+    "border-red-900/60 bg-zinc-950/70 hover:border-red-500/70 hover:bg-red-950/35",
   dread:
-    "border-red-800/70 bg-red-950/20 hover:border-red-400/80 hover:bg-red-950/45",
+    "border-red-800/75 bg-red-950/25 hover:border-red-400/80 hover:bg-red-950/50",
 };
 
-function findPrimaryVoiceLine(lines: DialogueLine[]): DialogueLine | undefined {
-  return lines.find((line) => Boolean(line.audio?.src)) ??
-    lines.find((line) => Boolean(line.audio?.sarvamText));
-}
-
 export function GameClient() {
+  const prefersReducedMotion = useReducedMotion();
+
   const engine = useGameStore((s) => s.engine);
   const lastSavedAt = useGameStore((s) => s.lastSavedAt);
   const lastError = useGameStore((s) => s.lastError);
   const audioMuted = useGameStore((s) => s.audioMuted);
+  const mixer = useGameStore((s) => s.mixer);
+  const radioFilterEnabled = useGameStore((s) => s.radioFilterEnabled);
   const showSubtitles = useGameStore((s) => s.showSubtitles);
+  const mixerOpen = useGameStore((s) => s.mixerOpen);
   const drawerTab = useGameStore((s) => s.drawerTab);
   const hasHydrated = useGameStore((s) => s.hasHydrated);
 
   const choose = useGameStore((s) => s.choose);
   const startNewGame = useGameStore((s) => s.startNewGame);
   const toggleMute = useGameStore((s) => s.toggleMute);
+  const setChannelVolume = useGameStore((s) => s.setChannelVolume);
+  const toggleRadioFilter = useGameStore((s) => s.toggleRadioFilter);
+  const resetMixer = useGameStore((s) => s.resetMixer);
+  const setMixerOpen = useGameStore((s) => s.setMixerOpen);
   const toggleSubtitles = useGameStore((s) => s.toggleSubtitles);
   const setDrawerTab = useGameStore((s) => s.setDrawerTab);
   const clearError = useGameStore((s) => s.clearError);
 
+  const [sessionEntered, setSessionEntered] = useState(false);
   const [audioSnap, setAudioSnap] = useState<AudioSnapshot>(
     audioManager.getSnapshot(),
   );
@@ -76,7 +85,21 @@ export function GameClient() {
   const [synthesizedAudioUrl, setSynthesizedAudioUrl] = useState<
     Record<string, string>
   >({});
-  const lastNodeIdRef = useRef<string | null>(null);
+
+  // Beat-by-beat pacing state keyed to nodeId so node transitions reset cleanly without an effect
+  const [beatState, setBeatState] = useState<{
+    nodeId: string;
+    lineIndex: number;
+    choicesVisible: boolean;
+  }>({
+    nodeId: "",
+    lineIndex: 0,
+    choicesVisible: false,
+  });
+
+  const lastPlayedBeatRef = useRef<string | null>(null);
+  const autoAdvanceTimerRef = useRef<number | null>(null);
+  const silenceBeatTimerRef = useRef<number | null>(null);
 
   const currentNode = useMemo(
     () => getCurrentNode(PROLOGUE_MANIFEST, engine),
@@ -91,26 +114,66 @@ export function GameClient() {
     () => getProgress(PROLOGUE_MANIFEST, engine),
     [engine],
   );
-  const primaryVoiceLine = useMemo(
-    () => findPrimaryVoiceLine(currentNode.lines),
-    [currentNode.lines],
-  );
 
-  // Subscribe to Howler audio manager snapshots
+  const lineIndex =
+    beatState.nodeId === currentNode.id ? beatState.lineIndex : 0;
+  const choicesVisible =
+    beatState.nodeId === currentNode.id ? beatState.choicesVisible : false;
+
+  const clampedLineIndex = Math.min(
+    lineIndex,
+    Math.max(0, currentNode.lines.length - 1),
+  );
+  const activeLine = currentNode.lines[clampedLineIndex];
+  const isLastLine = clampedLineIndex >= currentNode.lines.length - 1;
+
+  const clearBeatTimers = useCallback(() => {
+    if (autoAdvanceTimerRef.current !== null) {
+      window.clearTimeout(autoAdvanceTimerRef.current);
+      autoAdvanceTimerRef.current = null;
+    }
+    if (silenceBeatTimerRef.current !== null) {
+      window.clearTimeout(silenceBeatTimerRef.current);
+      silenceBeatTimerRef.current = null;
+    }
+  }, []);
+
+  // Subscribe to layered audio snapshots
   useEffect(() => {
     const unsubscribe = audioManager.subscribe(setAudioSnap);
     return () => {
       unsubscribe();
+      clearBeatTimers();
       audioManager.stopVoice();
     };
-  }, []);
+  }, [clearBeatTimers]);
 
-  // Keep audioManager mute state synced with Zustand store
+  // Sync mixer volumes, mute, and radio filter with audio engine
+  useEffect(() => {
+    audioManager.setMixerVolumes(mixer);
+  }, [mixer]);
+
   useEffect(() => {
     audioManager.setMuted(audioMuted);
   }, [audioMuted]);
 
-  // Check whether server-side Sarvam TTS is configured (exposes boolean only, no keys)
+  useEffect(() => {
+    audioManager.setRadioFilterEnabled(radioFilterEnabled);
+  }, [radioFilterEnabled]);
+
+  // Crossfade environmental ambience when scene atmosphere changes
+  useEffect(() => {
+    if (!sessionEntered || !hasHydrated) return;
+    audioManager.crossfadeToAtmosphere(currentNode.atmosphere, 1.5);
+  }, [sessionEntered, hasHydrated, currentNode.atmosphere]);
+
+  // Clear pending beat timers when entering a new story node
+  useEffect(() => {
+    clearBeatTimers();
+    lastPlayedBeatRef.current = null;
+  }, [currentNode.id, clearBeatTimers]);
+
+  // Check server-side Sarvam availability (boolean only, never exposes keys)
   useEffect(() => {
     let active = true;
     fetch("/api/tts")
@@ -128,40 +191,168 @@ export function GameClient() {
     };
   }, []);
 
-  // Trigger scene SFX and local audio playback when entering a new node
+  const advanceBeat = useCallback(() => {
+    clearBeatTimers();
+    if (clampedLineIndex < currentNode.lines.length - 1) {
+      setBeatState({
+        nodeId: currentNode.id,
+        lineIndex: Math.min(clampedLineIndex + 1, currentNode.lines.length - 1),
+        choicesVisible: false,
+      });
+    } else {
+      setBeatState({
+        nodeId: currentNode.id,
+        lineIndex: clampedLineIndex,
+        choicesVisible: true,
+      });
+    }
+  }, [clampedLineIndex, currentNode.id, currentNode.lines.length, clearBeatTimers]);
+
+  // Synchronized dialogue playback, SFX, and strategic silence beats
   useEffect(() => {
-    if (!hasHydrated) return;
-    if (lastNodeIdRef.current === currentNode.id) return;
-    lastNodeIdRef.current = currentNode.id;
+    if (!sessionEntered || !hasHydrated || !activeLine) return;
+    const beatKey = `${currentNode.id}:${activeLine.id}`;
+    if (lastPlayedBeatRef.current === beatKey) return;
+    lastPlayedBeatRef.current = beatKey;
 
-    const firstSfx = currentNode.lines.find((l) => l.audio?.sfx)?.audio?.sfx;
-    if (firstSfx && !audioMuted) {
-      audioManager.playSfx(firstSfx);
+    clearBeatTimers();
+
+    const shouldSilenceBefore =
+      activeLine.speaker === "whisper" || activeLine.audio?.sfx === "bell";
+    const silenceLeadMs = shouldSilenceBefore ? 700 : 0;
+
+    if (shouldSilenceBefore && !audioMuted) {
+      audioManager.triggerSilenceBeat(silenceLeadMs + 150);
     }
 
-    const voiced = primaryVoiceLine;
-    if (!voiced) {
-      audioManager.stopVoice();
-      return;
+    const runBeat = () => {
+      if (activeLine.audio?.sfx && !audioMuted) {
+        audioManager.playSfx(activeLine.audio.sfx);
+      }
+
+      const src =
+        activeLine.audio?.src ?? synthesizedAudioUrl[activeLine.id];
+      const useRadioFilter = activeLine.speaker === "radio_voice";
+
+      if (src) {
+        audioManager.playVoice(src, {
+          lineId: activeLine.id,
+          volume: activeLine.audio?.volume ?? 0.95,
+          applyRadioFilter: useRadioFilter,
+          onEnd: () => {
+            autoAdvanceTimerRef.current = window.setTimeout(() => {
+              advanceBeat();
+            }, 650);
+          },
+        });
+        // Fallback safety timer in case audio stalls or is blocked
+        if (audioMuted) {
+          autoAdvanceTimerRef.current = window.setTimeout(
+            advanceBeat,
+            estimateReadingDurationMs(activeLine.text),
+          );
+        }
+      } else {
+        audioManager.stopVoice();
+        // Hold subtitle beat comfortably, then smoothly reveal next beat or choices
+        const readingMs = estimateReadingDurationMs(activeLine.text);
+        autoAdvanceTimerRef.current = window.setTimeout(() => {
+          advanceBeat();
+        }, readingMs);
+      }
+    };
+
+    if (silenceLeadMs > 0) {
+      silenceBeatTimerRef.current = window.setTimeout(runBeat, silenceLeadMs);
+    } else {
+      runBeat();
     }
 
-    const cachedUrl = synthesizedAudioUrl[voiced.id];
-    const srcToPlay = voiced.audio?.src ?? cachedUrl;
-    audioManager.playVoice(srcToPlay, {
-      lineId: voiced.id,
-      volume: voiced.audio?.volume ?? 0.95,
-    });
+    return clearBeatTimers;
   }, [
+    sessionEntered,
     hasHydrated,
     currentNode.id,
-    currentNode.lines,
-    primaryVoiceLine,
+    activeLine,
     audioMuted,
     synthesizedAudioUrl,
+    advanceBeat,
+    clearBeatTimers,
   ]);
 
-  // Keyboard shortcuts: 1-4 choices, R replay, M mute
+  const handleEnterWithAudio = useCallback(() => {
+    audioManager.unlock();
+    if (audioMuted) {
+      toggleMute();
+    }
+    audioManager.setMixerVolumes(mixer);
+    audioManager.setRadioFilterEnabled(radioFilterEnabled);
+    audioManager.crossfadeToAtmosphere(currentNode.atmosphere, 1.8);
+    setSessionEntered(true);
+  }, [audioMuted, toggleMute, mixer, radioFilterEnabled, currentNode.atmosphere]);
+
+  const handleEnterMuted = useCallback(() => {
+    if (!audioMuted) {
+      toggleMute();
+    }
+    setSessionEntered(true);
+  }, [audioMuted, toggleMute]);
+
+  const handlePlayOrSynthesize = useCallback(
+    async (line: DialogueLine) => {
+      const localSrc = line.audio?.src ?? synthesizedAudioUrl[line.id];
+      const useRadioFilter = line.speaker === "radio_voice";
+
+      if (localSrc) {
+        audioManager.unlock();
+        audioManager.replayVoice(localSrc, line.id, useRadioFilter);
+        return;
+      }
+
+      if (!sarvamConfigured || !line.audio?.sarvamText) {
+        audioManager.playVoice(undefined, { lineId: line.id });
+        return;
+      }
+
+      setSynthesizingLineId(line.id);
+      try {
+        const res = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: line.audio.sarvamText,
+            speaker: line.audio.sarvamSpeaker,
+          }),
+        });
+        if (!res.ok) {
+          audioManager.playVoice(undefined, { lineId: line.id });
+          return;
+        }
+        const payload = (await res.json()) as {
+          audioBase64?: string;
+          mimeType?: string;
+        };
+        if (!payload.audioBase64) {
+          audioManager.playVoice(undefined, { lineId: line.id });
+          return;
+        }
+        const dataUrl = `data:${payload.mimeType ?? "audio/wav"};base64,${payload.audioBase64}`;
+        setSynthesizedAudioUrl((prev) => ({ ...prev, [line.id]: dataUrl }));
+        audioManager.unlock();
+        audioManager.replayVoice(dataUrl, line.id, useRadioFilter);
+      } catch {
+        audioManager.playVoice(undefined, { lineId: line.id });
+      } finally {
+        setSynthesizingLineId(null);
+      }
+    },
+    [sarvamConfigured, synthesizedAudioUrl],
+  );
+
+  // Keyboard shortcuts: Space/Enter advance beat, 1-4 choices, R replay, M mute
   useEffect(() => {
+    if (!sessionEntered) return;
+
     function handleKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
       if (
@@ -178,15 +369,26 @@ export function GameClient() {
         return;
       }
 
-      if (event.key.toLowerCase() === "r" && primaryVoiceLine) {
-        const src =
-          primaryVoiceLine.audio?.src ?? synthesizedAudioUrl[primaryVoiceLine.id];
-        audioManager.replayVoice(src, primaryVoiceLine.id);
+      if (event.key.toLowerCase() === "r" && activeLine) {
+        void handlePlayOrSynthesize(activeLine);
+        return;
+      }
+
+      if (event.key === " " || event.key === "ArrowRight") {
+        if (!choicesVisible) {
+          event.preventDefault();
+          advanceBeat();
+        }
         return;
       }
 
       const num = Number.parseInt(event.key, 10);
-      if (num >= 1 && num <= resolvedChoices.length && !currentNode.isEnding) {
+      if (
+        choicesVisible &&
+        num >= 1 &&
+        num <= resolvedChoices.length &&
+        !currentNode.isEnding
+      ) {
         const targetChoice = resolvedChoices[num - 1];
         if (targetChoice?.available) {
           choose(targetChoice.choice.id);
@@ -197,57 +399,16 @@ export function GameClient() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
-    choose,
+    sessionEntered,
+    activeLine,
+    choicesVisible,
     currentNode.isEnding,
-    primaryVoiceLine,
     resolvedChoices,
-    synthesizedAudioUrl,
+    choose,
     toggleMute,
+    advanceBeat,
+    handlePlayOrSynthesize,
   ]);
-
-  async function handlePlayOrSynthesize(line: DialogueLine) {
-    const localSrc = line.audio?.src ?? synthesizedAudioUrl[line.id];
-    if (localSrc) {
-      audioManager.replayVoice(localSrc, line.id);
-      return;
-    }
-
-    if (!sarvamConfigured || !line.audio?.sarvamText) {
-      audioManager.playVoice(undefined, { lineId: line.id });
-      return;
-    }
-
-    setSynthesizingLineId(line.id);
-    try {
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: line.audio.sarvamText,
-          speaker: line.audio.sarvamSpeaker,
-        }),
-      });
-      if (!res.ok) {
-        audioManager.playVoice(undefined, { lineId: line.id });
-        return;
-      }
-      const payload = (await res.json()) as {
-        audioBase64?: string;
-        mimeType?: string;
-      };
-      if (!payload.audioBase64) {
-        audioManager.playVoice(undefined, { lineId: line.id });
-        return;
-      }
-      const dataUrl = `data:${payload.mimeType ?? "audio/wav"};base64,${payload.audioBase64}`;
-      setSynthesizedAudioUrl((prev) => ({ ...prev, [line.id]: dataUrl }));
-      audioManager.replayVoice(dataUrl, line.id);
-    } catch {
-      audioManager.playVoice(undefined, { lineId: line.id });
-    } finally {
-      setSynthesizingLineId(null);
-    }
-  }
 
   function handleChoiceClick(resolved: ResolvedChoice) {
     if (!resolved.available) return;
@@ -255,7 +416,9 @@ export function GameClient() {
   }
 
   function handleRestart() {
-    lastNodeIdRef.current = null;
+    clearBeatTimers();
+    lastPlayedBeatRef.current = null;
+    setBeatState({ nodeId: "", lineIndex: 0, choicesVisible: false });
     startNewGame();
   }
 
@@ -266,17 +429,42 @@ export function GameClient() {
         ? "bg-amber-500"
         : "bg-slate-400";
 
+  const activeSpeaker = activeLine
+    ? PROLOGUE_MANIFEST.speakers[activeLine.speaker]
+    : null;
+  const activeHasLocalAudio = Boolean(
+    activeLine &&
+      (activeLine.audio?.src || synthesizedAudioUrl[activeLine.id]),
+  );
+  const activeCanSynthesize = Boolean(
+    activeLine && sarvamConfigured && activeLine.audio?.sarvamText,
+  );
+
+  const motionTransition = prefersReducedMotion
+    ? { duration: 0.15 }
+    : { duration: 0.55, ease: "easeOut" as const };
+
   return (
     <div className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-[#06080c] text-zinc-100">
       <AtmosphereBackdrop
         atmosphere={currentNode.atmosphere}
         dread={engine.dread}
+        inSilenceBeat={audioSnap.inSilenceBeat}
       />
       <SnowOverlay intensity="normal" />
 
-      {/* Top HUD */}
-      <header className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/70 bg-[#070a10]/70 px-4 py-3 backdrop-blur-md sm:px-6">
-        <div className="flex items-center gap-3">
+      <AnimatePresence>
+        {!sessionEntered && (
+          <ExperienceGate
+            onEnterWithAudio={handleEnterWithAudio}
+            onEnterMuted={handleEnterMuted}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Top cinematic HUD */}
+      <header className="relative z-20 flex flex-wrap items-center justify-between gap-2.5 border-b border-zinc-900/70 bg-[#05070b]/55 px-4 py-3 backdrop-blur-md sm:px-6">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <Link
             href="/"
             className="inline-flex items-center gap-1 rounded-full border border-zinc-800/80 bg-zinc-950/60 px-2.5 py-1 text-xs text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-100"
@@ -287,9 +475,9 @@ export function GameClient() {
           </Link>
 
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-amber-300/85">
+            <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-amber-300/85 sm:text-[11px]">
               <span>
-                Scene {progress.sceneOrder} of {progress.totalScenes}
+                Scene {progress.sceneOrder}/{progress.totalScenes}
               </span>
               <span className="text-zinc-600">·</span>
               <span className="inline-flex items-center gap-1 text-zinc-300">
@@ -303,37 +491,51 @@ export function GameClient() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
           {/* Dread meter */}
           <div className="hidden items-center gap-2 rounded-full border border-zinc-800/80 bg-zinc-950/60 px-3 py-1.5 md:flex">
             <span className="text-[10px] uppercase tracking-[0.18em] text-zinc-400">
               Dread
             </span>
-            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-zinc-800">
+            <div className="h-1.5 w-14 overflow-hidden rounded-full bg-zinc-800">
               <div
-                className={`h-full transition-all duration-500 ${dreadColor}`}
+                className={`h-full transition-all duration-700 ${dreadColor}`}
                 style={{ width: `${engine.dread}%` }}
               />
             </div>
-            <span className="w-7 text-right font-mono text-[11px] text-zinc-300">
+            <span className="w-6 text-right font-mono text-[11px] text-zinc-300">
               {engine.dread}
             </span>
           </div>
 
-          {/* Save indicator */}
           <span
             title={
               lastSavedAt
                 ? `Auto-saved at ${new Date(lastSavedAt).toLocaleTimeString()}`
                 : "Progress saves automatically"
             }
-            className="hidden items-center gap-1 rounded-full border border-zinc-800/80 bg-zinc-950/60 px-2.5 py-1.5 text-[11px] text-zinc-400 sm:inline-flex"
+            className="hidden items-center gap-1 rounded-full border border-zinc-800/80 bg-zinc-950/60 px-2.5 py-1.5 text-[11px] text-zinc-400 lg:inline-flex"
           >
             <Save className="h-3 w-3 text-emerald-400/80" />
             <span>Saved</span>
           </span>
 
-          {/* Audio controls */}
+          {/* Audio mixer button */}
+          <button
+            type="button"
+            onClick={() => setMixerOpen(!mixerOpen)}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition ${
+              mixerOpen
+                ? "border-amber-500/70 bg-amber-950/35 text-amber-200"
+                : "border-zinc-800/90 bg-zinc-950/70 text-zinc-300 hover:border-zinc-600 hover:text-zinc-100"
+            }`}
+            aria-label="Open audio mixer"
+            title="Audio Direction & Mixer"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+          </button>
+
+          {/* Mute toggle */}
           <button
             type="button"
             onClick={toggleMute}
@@ -342,12 +544,13 @@ export function GameClient() {
             title={audioMuted ? "Unmute (M)" : "Mute (M)"}
           >
             {audioMuted ? (
-              <VolumeX className="h-4 w-4 text-red-400" />
+              <VolumeX className="h-3.5 w-3.5 text-red-400" />
             ) : (
-              <Volume2 className="h-4 w-4 text-amber-300" />
+              <Volume2 className="h-3.5 w-3.5 text-amber-300" />
             )}
           </button>
 
+          {/* Subtitles toggle */}
           <button
             type="button"
             onClick={toggleSubtitles}
@@ -359,49 +562,47 @@ export function GameClient() {
             aria-label="Toggle subtitles"
             title={showSubtitles ? "Hide subtitles" : "Show subtitles"}
           >
-            <Subtitles className="h-4 w-4" />
+            <Subtitles className="h-3.5 w-3.5" />
           </button>
 
-          {/* Drawer buttons */}
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setDrawerTab("inventory")}
-              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800/90 bg-zinc-950/70 px-2.5 py-1.5 text-xs text-zinc-300 transition hover:border-amber-500/50 hover:text-amber-100"
-              aria-label="Open inventory"
-            >
-              <Package className="h-3.5 w-3.5 text-amber-400" />
-              <span className="font-mono text-[11px]">
-                {engine.inventory.length}
-              </span>
-            </button>
+          {/* Case file drawer triggers */}
+          <button
+            type="button"
+            onClick={() => setDrawerTab("inventory")}
+            className="inline-flex items-center gap-1 rounded-full border border-zinc-800/90 bg-zinc-950/70 px-2.5 py-1.5 text-xs text-zinc-300 transition hover:border-amber-500/50 hover:text-amber-100"
+            aria-label="Open inventory"
+          >
+            <Package className="h-3.5 w-3.5 text-amber-400" />
+            <span className="font-mono text-[11px]">
+              {engine.inventory.length}
+            </span>
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setDrawerTab("evidence")}
-              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800/90 bg-zinc-950/70 px-2.5 py-1.5 text-xs text-zinc-300 transition hover:border-red-500/50 hover:text-red-100"
-              aria-label="Open evidence"
-            >
-              <FileText className="h-3.5 w-3.5 text-red-400" />
-              <span className="font-mono text-[11px]">
-                {engine.evidence.length}
-              </span>
-            </button>
+          <button
+            type="button"
+            onClick={() => setDrawerTab("evidence")}
+            className="inline-flex items-center gap-1 rounded-full border border-zinc-800/90 bg-zinc-950/70 px-2.5 py-1.5 text-xs text-zinc-300 transition hover:border-red-500/50 hover:text-red-100"
+            aria-label="Open evidence"
+          >
+            <FileText className="h-3.5 w-3.5 text-red-400" />
+            <span className="font-mono text-[11px]">
+              {engine.evidence.length}
+            </span>
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setDrawerTab("log")}
-              className="hidden h-8 w-8 items-center justify-center rounded-full border border-zinc-800/90 bg-zinc-950/70 text-zinc-400 transition hover:border-zinc-600 hover:text-zinc-100 sm:inline-flex"
-              aria-label="Open choice log"
-            >
-              <History className="h-3.5 w-3.5" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setDrawerTab("log")}
+            className="hidden h-8 w-8 items-center justify-center rounded-full border border-zinc-800/90 bg-zinc-950/70 text-zinc-400 transition hover:border-zinc-600 hover:text-zinc-100 sm:inline-flex"
+            aria-label="Open choice log"
+          >
+            <History className="h-3.5 w-3.5" />
+          </button>
         </div>
       </header>
 
-      {/* Main playable stage */}
-      <main className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col justify-between px-4 py-8 sm:px-8 sm:py-12">
+      {/* Main full-screen cinematic stage */}
+      <main className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col justify-between px-4 pb-8 pt-6 sm:px-8 sm:pb-12 sm:pt-10">
         {lastError && (
           <div className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-red-800/60 bg-red-950/40 px-3 py-2 text-xs text-red-200">
             <span className="inline-flex items-center gap-2">
@@ -418,163 +619,184 @@ export function GameClient() {
           </div>
         )}
 
-        <AnimatePresence mode="wait">
-          <motion.section
-            key={currentNode.id}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
-            className="flex flex-1 flex-col justify-between gap-8"
+        {/* Top-center scene title card */}
+        <div className="space-y-1.5 text-center sm:pt-4">
+          <p className="text-[10px] uppercase tracking-[0.3em] text-zinc-400 sm:text-[11px]">
+            {currentScene.location}
+          </p>
+          <AnimatePresence mode="wait">
+            <motion.h1
+              key={currentNode.id}
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={motionTransition}
+              className="font-serif text-3xl font-medium tracking-wide text-zinc-50 drop-shadow-[0_4px_24px_rgba(0,0,0,0.8)] sm:text-5xl"
+            >
+              {currentNode.title}
+            </motion.h1>
+          </AnimatePresence>
+          {currentNode.ambient && (
+            <p className="text-[10px] uppercase tracking-[0.22em] text-zinc-500">
+              {audioSnap.inSilenceBeat ? "— Silence —" : currentNode.ambient.label}
+            </p>
+          )}
+        </div>
+
+        {/* Lower-third cinematic subtitle & choice area */}
+        <div className="mt-auto w-full space-y-6 pt-12">
+          {/* Active Beat Subtitle Frame */}
+          <div
+            onClick={() => {
+              if (!choicesVisible) advanceBeat();
+            }}
+            role="region"
+            aria-label="Scene dialogue subtitle"
+            className={`mx-auto w-full max-w-2xl rounded-2xl border border-zinc-800/60 bg-[#06080d]/65 px-5 py-5 shadow-[0_20px_60px_rgba(0,0,0,0.65)] backdrop-blur-md transition sm:px-8 sm:py-6 ${
+              !choicesVisible ? "cursor-pointer hover:border-zinc-700/80" : ""
+            }`}
           >
-            {/* Scene header & ambient badge */}
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[11px] uppercase tracking-[0.26em] text-zinc-400">
-                  {currentScene.location}
-                </p>
-                {currentNode.ambient && (
-                  <span className="rounded-full border border-zinc-800/80 bg-zinc-950/60 px-3 py-1 text-[10px] uppercase tracking-[0.18em] text-zinc-500">
-                    {currentNode.ambient.label}
-                  </span>
-                )}
-              </div>
-              <h1 className="font-serif text-3xl font-medium tracking-tight text-zinc-50 sm:text-4xl">
-                {currentNode.title}
-              </h1>
-            </div>
-
-            {/* Dialogue / Subtitle Stage */}
-            <div className="rounded-2xl border border-zinc-800/80 bg-[#090d14]/75 p-5 shadow-2xl backdrop-blur-md sm:p-7">
-              {showSubtitles ? (
-                <div className="space-y-5">
-                  {currentNode.lines.map((line, index) => {
-                    const speaker = PROLOGUE_MANIFEST.speakers[line.speaker];
-                    const hasLocalAudio = Boolean(
-                      line.audio?.src || synthesizedAudioUrl[line.id],
-                    );
-                    const canSynthesize =
-                      Boolean(sarvamConfigured && line.audio?.sarvamText);
-                    const isActiveAudioLine =
-                      audioSnap.activeLineId === line.id;
-
-                    return (
-                      <motion.div
-                        key={line.id}
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.35, delay: index * 0.14 }}
-                        className="space-y-1.5"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className="h-2 w-2 rounded-full"
-                              style={{ backgroundColor: speaker.accentColor }}
-                            />
-                            <span
-                              className="text-xs font-medium uppercase tracking-[0.16em]"
-                              style={{ color: speaker.accentColor }}
-                            >
-                              {speaker.name}
-                            </span>
-                            {line.stageDirection && (
-                              <span className="text-[11px] text-zinc-500">
-                                — {line.stageDirection}
-                              </span>
-                            )}
-                          </div>
-
-                          {(hasLocalAudio || canSynthesize || line.audio?.fallbackLabel) && (
-                            <button
-                              type="button"
-                              onClick={() => void handlePlayOrSynthesize(line)}
-                              disabled={synthesizingLineId === line.id}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-950/80 px-2.5 py-1 text-[11px] text-zinc-300 transition hover:border-amber-500/60 hover:text-amber-100 disabled:opacity-50"
-                            >
-                              <Play className="h-3 w-3 text-amber-400" />
-                              <span>
-                                {synthesizingLineId === line.id
-                                  ? "Generating..."
-                                  : isActiveAudioLine &&
-                                      audioSnap.status === "playing"
-                                    ? "Playing"
-                                    : hasLocalAudio
-                                      ? "Replay Voice"
-                                      : canSynthesize
-                                        ? "Generate Voice"
-                                        : "Subtitle Only"}
-                              </span>
-                            </button>
-                          )}
-                        </div>
-
-                        <p
-                          className={`text-base leading-relaxed sm:text-[17px] ${
-                            speaker.italic
-                              ? "font-serif text-lg italic text-zinc-200 sm:text-xl"
-                              : "text-zinc-100"
-                          }`}
-                        >
-                          {line.text}
-                        </p>
-                      </motion.div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="py-8 text-center text-sm text-zinc-500">
-                  Subtitles are hidden. Toggle the{" "}
-                  <span className="text-zinc-300">Subtitles</span> button in the
-                  top bar to display dialogue.
-                </div>
-              )}
-
-              {/* Subtle audio status line */}
-              {primaryVoiceLine && (
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/70 pt-3 text-[11px] text-zinc-500">
-                  <span className="inline-flex items-center gap-1.5">
+            {showSubtitles && activeLine && activeSpeaker ? (
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`${currentNode.id}-${activeLine.id}`}
+                  initial={
+                    prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }
+                  }
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={motionTransition}
+                  className="space-y-3 text-center"
+                >
+                  <div className="flex items-center justify-center gap-2 text-[11px] uppercase tracking-[0.22em]">
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${
+                        audioSnap.activeLineId === activeLine.id &&
                         audioSnap.status === "playing"
-                          ? "bg-emerald-400 animate-pulse"
-                          : audioSnap.status === "unavailable"
-                            ? "bg-amber-500"
-                            : "bg-zinc-600"
+                          ? "animate-pulse"
+                          : ""
                       }`}
+                      style={{ backgroundColor: activeSpeaker.accentColor }}
                     />
-                    {audioSnap.status === "playing"
-                      ? "Voice track playing (Howler.js)"
-                      : audioSnap.status === "muted"
-                        ? "Audio muted — subtitles active"
-                        : audioSnap.status === "unavailable"
-                          ? audioSnap.errorMessage ??
-                            "Continuing with subtitles only"
-                          : primaryVoiceLine.audio?.src
-                            ? "Local audio ready — press R to replay"
-                            : "Subtitle mode active"}
-                  </span>
+                    <span style={{ color: activeSpeaker.accentColor }}>
+                      {activeSpeaker.name}
+                    </span>
+                    {activeLine.speaker === "radio_voice" &&
+                      radioFilterEnabled && (
+                        <Radio className="h-3 w-3 text-amber-400/80" />
+                      )}
+                  </div>
 
+                  {activeLine.stageDirection && (
+                    <p className="text-[11px] italic text-zinc-500">
+                      {activeLine.stageDirection}
+                    </p>
+                  )}
+
+                  <p
+                    className={`mx-auto max-w-xl leading-relaxed sm:text-[19px] ${
+                      activeSpeaker.italic
+                        ? "font-serif text-xl italic text-zinc-100 sm:text-2xl"
+                        : "text-base text-zinc-100"
+                    }`}
+                  >
+                    {activeLine.text}
+                  </p>
+                </motion.div>
+              </AnimatePresence>
+            ) : (
+              <p className="py-4 text-center text-sm text-zinc-500">
+                Subtitles hidden. Toggle the Subtitles icon in the top bar to
+                show dialogue.
+              </p>
+            )}
+
+            {/* Beat progress dots & subtle playback controls */}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/60 pt-3 text-[11px] text-zinc-500">
+              <div className="flex items-center gap-1.5" aria-label="Dialogue beat progress">
+                {currentNode.lines.map((line, idx) => (
+                  <button
+                    key={line.id}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      clearBeatTimers();
+                      setBeatState({
+                        nodeId: currentNode.id,
+                        lineIndex: idx,
+                        choicesVisible: false,
+                      });
+                    }}
+                    aria-label={`Jump to dialogue beat ${idx + 1}`}
+                    className={`h-1.5 rounded-full transition-all ${
+                      idx === clampedLineIndex
+                        ? "w-6 bg-amber-400/90"
+                        : idx < clampedLineIndex
+                          ? "w-2 bg-zinc-500"
+                          : "w-2 bg-zinc-800"
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <div className="flex items-center gap-3">
+                {activeLine &&
+                  (activeHasLocalAudio || activeCanSynthesize) && (
+                    <button
+                      type="button"
+                      disabled={synthesizingLineId === activeLine.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void handlePlayOrSynthesize(activeLine);
+                      }}
+                      className="inline-flex items-center gap-1 text-zinc-400 transition hover:text-amber-200 disabled:opacity-50"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      <span>
+                        {synthesizingLineId === activeLine.id
+                          ? "Generating..."
+                          : activeHasLocalAudio
+                            ? "Replay (R)"
+                            : "Generate Voice"}
+                      </span>
+                    </button>
+                  )}
+
+                {!choicesVisible && (
                   <button
                     type="button"
-                    onClick={() => void handlePlayOrSynthesize(primaryVoiceLine)}
-                    className="inline-flex items-center gap-1 text-zinc-400 transition hover:text-amber-200"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      advanceBeat();
+                    }}
+                    className="inline-flex items-center gap-1 text-amber-200/85 transition hover:text-amber-100"
                   >
-                    <RotateCcw className="h-3 w-3" />
-                    <span>Replay line</span>
+                    <span>{isLastLine ? "Continue" : "Next"}</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
                   </button>
-                </div>
-              )}
+                )}
+              </div>
             </div>
+          </div>
 
-            {/* Choice Tray or Ending Card */}
-            {currentNode.isEnding ? (
-              <div className="rounded-2xl border border-red-900/50 bg-[#0d080c]/85 p-6 text-center backdrop-blur-md sm:p-8">
+          {/* Choice Tray or Ending Card */}
+          <AnimatePresence mode="wait">
+            {choicesVisible && currentNode.isEnding && (
+              <motion.div
+                key="ending-card"
+                initial={
+                  prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }
+                }
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={motionTransition}
+                className="mx-auto w-full max-w-2xl rounded-2xl border border-red-900/55 bg-[#0c070b]/85 p-6 text-center shadow-2xl backdrop-blur-md sm:p-8"
+              >
                 <div className="mx-auto mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full border border-red-800/60 bg-red-950/50">
                   <Bell className="h-5 w-5 text-red-400" />
                 </div>
                 <p className="text-[11px] uppercase tracking-[0.26em] text-red-300/80">
-                  Milestone 1 Prologue Complete
+                  Prologue Complete
                 </p>
                 <h2 className="mt-2 font-serif text-3xl text-zinc-50">
                   {currentNode.endingTitle ?? currentNode.title}
@@ -583,7 +805,7 @@ export function GameClient() {
                   {currentNode.endingSummary}
                 </p>
 
-                <div className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-3 rounded-xl border border-zinc-800/80 bg-zinc-950/60 p-3 text-center">
+                <div className="mx-auto mt-6 grid max-w-sm grid-cols-3 gap-3 rounded-xl border border-zinc-800/80 bg-zinc-950/60 p-3 text-center">
                   <div>
                     <p className="text-[10px] uppercase tracking-wider text-zinc-500">
                       Dread
@@ -626,17 +848,24 @@ export function GameClient() {
                     <span>Return to Title</span>
                   </Link>
                 </div>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <p className="text-[11px] uppercase tracking-[0.22em] text-zinc-500">
-                  Choose your next move
-                </p>
-                <div className="grid gap-2.5">
+              </motion.div>
+            )}
+
+            {choicesVisible && !currentNode.isEnding && (
+              <motion.div
+                key={`choices-${currentNode.id}`}
+                initial={
+                  prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }
+                }
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={motionTransition}
+                className="mx-auto w-full max-w-2xl space-y-2.5"
+              >
+                <div className="grid gap-2">
                   {resolvedChoices.map((resolved, index) => {
                     const { choice, available, lockedReason } = resolved;
-                    const toneClass =
-                      TONE_STYLES[choice.tone ?? "cautious"];
+                    const toneClass = TONE_STYLES[choice.tone ?? "cautious"];
 
                     return (
                       <button
@@ -644,10 +873,10 @@ export function GameClient() {
                         type="button"
                         disabled={!available}
                         onClick={() => handleChoiceClick(resolved)}
-                        className={`group flex w-full items-center justify-between gap-4 rounded-xl border px-4 py-3.5 text-left transition backdrop-blur-sm ${
+                        className={`group flex w-full items-center justify-between gap-4 rounded-xl border px-4 py-3 text-left backdrop-blur-md transition ${
                           available
                             ? `${toneClass} cursor-pointer`
-                            : "cursor-not-allowed border-zinc-800/70 bg-zinc-950/40 opacity-60"
+                            : "cursor-not-allowed border-zinc-800/70 bg-zinc-950/45 opacity-60"
                         }`}
                       >
                         <div className="flex items-start gap-3">
@@ -664,7 +893,7 @@ export function GameClient() {
                               </p>
                             )}
                             {!available && lockedReason && (
-                              <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-amber-400/80">
+                              <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-amber-400/85">
                                 <Lock className="h-3 w-3" />
                                 {lockedReason}
                               </p>
@@ -681,11 +910,35 @@ export function GameClient() {
                     );
                   })}
                 </div>
-              </div>
+              </motion.div>
             )}
-          </motion.section>
-        </AnimatePresence>
+          </AnimatePresence>
+        </div>
       </main>
+
+      <AudioMixerPanel
+        open={mixerOpen}
+        onClose={() => setMixerOpen(false)}
+        mixer={mixer}
+        muted={audioMuted}
+        radioFilterEnabled={radioFilterEnabled}
+        ambienceActive={audioSnap.ambienceActive}
+        onChangeVolume={(channel, val) => {
+          audioManager.unlock();
+          setChannelVolume(channel, val);
+        }}
+        onToggleMute={toggleMute}
+        onToggleRadioFilter={toggleRadioFilter}
+        onReset={resetMixer}
+        onPreviewBell={() => {
+          audioManager.unlock();
+          audioManager.playSfx("bell", 0.9);
+        }}
+        onPreviewStatic={() => {
+          audioManager.unlock();
+          audioManager.playSfx("static", 0.95);
+        }}
+      />
 
       <GameDrawer
         tab={drawerTab}
