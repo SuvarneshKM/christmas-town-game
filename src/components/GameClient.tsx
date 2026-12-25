@@ -27,7 +27,10 @@ import { ExperienceGate } from "./ExperienceGate";
 import { GameHeader } from "./GameHeader";
 import { EndingSummaryCard } from "./EndingSummaryCard";
 import { OpeningCarScene } from "./OpeningCarScene";
+import { ChapterTwoScene } from "./ChapterTwoScene";
+import { ChapterThreeScene } from "./ChapterThreeScene";
 import { SceneStage } from "./SceneStage";
+import { DevToolbar } from "./DevToolbar";
 
 interface FloatingCaption {
   speaker: string;
@@ -48,8 +51,15 @@ export function GameClient() {
   const mixerOpen = useGameStore((s) => s.mixerOpen);
   const drawerTab = useGameStore((s) => s.drawerTab);
   const hasHydrated = useGameStore((s) => s.hasHydrated);
+  const playerName = useGameStore((s) => s.playerName);
 
   const choose = useGameStore((s) => s.choose);
+  const recordEvidence = useGameStore((s) => s.recordEvidence);
+  const recordItem = useGameStore((s) => s.recordItem);
+  const setChapterTwoCompleted = useGameStore((s) => s.setChapterTwoCompleted);
+  const setChapterThreeCompleted = useGameStore((s) => s.setChapterThreeCompleted);
+  const devJumpToNode = useGameStore((s) => s.devJumpToNode);
+  const clearSavedGame = useGameStore((s) => s.clearSavedGame);
   const startNewGame = useGameStore((s) => s.startNewGame);
   const toggleMute = useGameStore((s) => s.toggleMute);
   const setChannelVolume = useGameStore((s) => s.setChannelVolume);
@@ -73,11 +83,13 @@ export function GameClient() {
     lineIndex: number;
   }>({ nodeId: "", lineIndex: 0 });
   const [toast, setToast] = useState<string | null>(null);
+  const [sceneResetKey, setSceneResetKey] = useState(0);
 
   const prevCountsRef = useRef<{ inv: number; ev: number } | null>(null);
   const lastPlayedBeatRef = useRef<string | null>(null);
   const autoAdvanceTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const chapterTwoReplayRef = useRef<(() => void) | null>(null);
 
   const currentNode = useMemo(
     () => getCurrentNode(STORY_MANIFEST, engine),
@@ -161,8 +173,14 @@ export function GameClient() {
 
   useEffect(() => {
     if (!sessionEntered || !hasHydrated) return;
-    // The image-based opening car scene drives its own real MP3 ambience layers
-    if (currentNode.id === "arrival_gate") return;
+    // Chapters 1, 2, and 3 drive their own real MP3 ambience layers
+    if (
+      currentNode.id === "arrival_gate" ||
+      currentNode.id === "square_hub" ||
+      currentNode.id === "toy_shop_entry"
+    ) {
+      return;
+    }
     audioManager.crossfadeToAtmosphere(currentNode.atmosphere, 1.5);
   }, [sessionEntered, hasHydrated, currentNode.id, currentNode.atmosphere]);
 
@@ -174,8 +192,14 @@ export function GameClient() {
   // Automatic spoken dialogue / audio playback synced with subtle caption
   useEffect(() => {
     if (!sessionEntered || !hasHydrated || !activeLine) return;
-    // On the interactive opening car scene, audio fires directly from hotspots
-    if (currentNode.id === "arrival_gate") return;
+    // Chapters 1, 2, and 3 manage their own audio playback sequences
+    if (
+      currentNode.id === "arrival_gate" ||
+      currentNode.id === "square_hub" ||
+      currentNode.id === "toy_shop_entry"
+    ) {
+      return;
+    }
 
     const beatKey = `${currentNode.id}:${activeLine.id}`;
     if (lastPlayedBeatRef.current === beatKey) return;
@@ -234,7 +258,7 @@ export function GameClient() {
     if (audioMuted) toggleMute();
     audioManager.setMixerVolumes(mixer);
     audioManager.setRadioFilterEnabled(radioFilterEnabled);
-    if (currentNode.id !== "arrival_gate") {
+    if (currentNode.id !== "arrival_gate" && currentNode.id !== "square_hub") {
       audioManager.crossfadeToAtmosphere(currentNode.atmosphere, 1.8);
     }
     setSessionEntered(true);
@@ -249,9 +273,16 @@ export function GameClient() {
     (choiceId: string) => {
       clearBeatTimer();
       setOverrideCaption(null);
+      if (currentNode.id === "arrival_gate" && choiceId === "follow_tracks") {
+        // Chapter 1 already played the car radio sequence; transition naturally into Chapter 2 Town Square
+        choose("follow_tracks");
+        choose("tune_to_1043");
+        choose("enter_square_from_tuned");
+        return;
+      }
       choose(choiceId);
     },
-    [choose, clearBeatTimer],
+    [choose, clearBeatTimer, currentNode.id],
   );
 
   const handleRestart = useCallback(() => {
@@ -264,6 +295,10 @@ export function GameClient() {
   }, [clearBeatTimer, startNewGame]);
 
   const handleReplayLine = useCallback(() => {
+    if (currentNode.id === "square_hub" && chapterTwoReplayRef.current) {
+      chapterTwoReplayRef.current();
+      return;
+    }
     if (!activeLine?.audio?.src) return;
     audioManager.unlock();
     audioManager.replayVoice(
@@ -271,7 +306,7 @@ export function GameClient() {
       activeLine.id,
       activeLine.speaker === "radio_voice",
     );
-  }, [activeLine]);
+  }, [activeLine, currentNode.id]);
 
   // Keyboard shortcuts: M mute, R replay
   useEffect(() => {
@@ -289,7 +324,9 @@ export function GameClient() {
   }, [sessionEntered, toggleMute, handleReplayLine]);
 
   const captionToShow: FloatingCaption | null =
-    currentNode.id === "arrival_gate"
+    currentNode.id === "arrival_gate" ||
+    currentNode.id === "square_hub" ||
+    currentNode.id === "toy_shop_entry"
       ? overrideCaption && overrideCaption.text
         ? overrideCaption
         : null
@@ -303,7 +340,10 @@ export function GameClient() {
           : null);
 
   const displayedObjective =
-    currentNode.id === "arrival_gate" && openingObjective
+    (currentNode.id === "arrival_gate" ||
+      currentNode.id === "square_hub" ||
+      currentNode.id === "toy_shop_entry") &&
+    openingObjective
       ? openingObjective
       : objective.headline;
 
@@ -390,6 +430,7 @@ export function GameClient() {
           </div>
         ) : currentNode.id === "arrival_gate" ? (
           <OpeningCarScene
+            key={`ch1-${sceneResetKey}`}
             active={sessionEntered}
             mixer={mixer}
             audioMuted={audioMuted}
@@ -399,6 +440,47 @@ export function GameClient() {
               setOverrideCaption(text ? { speaker, text, accent } : null)
             }
             onObjectiveChange={setOpeningObjective}
+          />
+        ) : currentNode.id === "square_hub" ? (
+          <ChapterTwoScene
+            key={`ch2-${sceneResetKey}`}
+            active={sessionEntered}
+            mixer={mixer}
+            audioMuted={audioMuted}
+            playerName={playerName}
+            onDiscoverEvidence={recordEvidence}
+            onCaption={(speaker, text, accent) =>
+              setOverrideCaption(text ? { speaker, text, accent } : null)
+            }
+            onObjectiveChange={setOpeningObjective}
+            onReplayReady={(fn) => {
+              chapterTwoReplayRef.current = fn;
+            }}
+            onChapterComplete={() => {
+              setChapterTwoCompleted(true);
+              setOverrideCaption(null);
+              setOpeningObjective("Speak with the Toymaker");
+              devJumpToNode("toy_shop_entry");
+              setSceneResetKey((k) => k + 1);
+            }}
+          />
+        ) : currentNode.id === "toy_shop_entry" ? (
+          <ChapterThreeScene
+            key={`ch3-${sceneResetKey}`}
+            active={sessionEntered}
+            mixer={mixer}
+            audioMuted={audioMuted}
+            hasBrassKey={engine.inventory.includes("brass_key")}
+            onDiscoverEvidence={recordEvidence}
+            onPickupKey={() => recordItem("brass_key")}
+            onCaption={(speaker, text, accent) =>
+              setOverrideCaption(text ? { speaker, text, accent } : null)
+            }
+            onObjectiveChange={setOpeningObjective}
+            onReplayReady={(fn) => {
+              chapterTwoReplayRef.current = fn;
+            }}
+            onChapterComplete={() => setChapterThreeCompleted(true)}
           />
         ) : (
           <SceneStage
@@ -418,7 +500,7 @@ export function GameClient() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.3 }}
-              className="pointer-events-auto flex max-w-xl items-center gap-3 rounded-2xl border border-zinc-800/75 bg-black/78 px-4 py-2.5 text-center shadow-2xl backdrop-blur-md sm:px-5 sm:py-3"
+              className="pointer-events-none flex max-w-xl items-center gap-3 rounded-2xl border border-zinc-800/75 bg-black/78 px-4 py-2.5 text-center shadow-2xl backdrop-blur-md sm:px-5 sm:py-3"
             >
               <div className="space-y-0.5">
                 <div className="flex items-center justify-center gap-1.5 text-[10px] uppercase tracking-[0.2em]">
@@ -446,7 +528,7 @@ export function GameClient() {
                   onClick={handleReplayLine}
                   aria-label="Replay audio"
                   title="Replay voice (R)"
-                  className="shrink-0 rounded-full border border-zinc-700/80 bg-zinc-900/80 p-1.5 text-zinc-300 transition hover:border-amber-400 hover:text-amber-100"
+                  className="pointer-events-auto shrink-0 rounded-full border border-zinc-700/80 bg-zinc-900/80 p-1.5 text-zinc-300 transition hover:border-amber-400 hover:text-amber-100"
                 >
                   <RotateCcw className="h-3 w-3" />
                 </button>
@@ -488,6 +570,55 @@ export function GameClient() {
         engine={engine}
         lastSavedAt={lastSavedAt}
         onRestart={handleRestart}
+      />
+
+      <DevToolbar
+        engine={engine}
+        objective={displayedObjective}
+        onJumpToNode={(nodeId) => {
+          clearBeatTimer();
+          audioManager.stopVoice();
+          setOverrideCaption(null);
+          setOpeningObjective(null);
+          devJumpToNode(nodeId);
+          setSceneResetKey((k) => k + 1);
+          setSessionEntered(true);
+        }}
+        onStartChapter1={() => {
+          clearBeatTimer();
+          audioManager.stopVoice();
+          handleRestart();
+          setSceneResetKey((k) => k + 1);
+          setSessionEntered(true);
+        }}
+        onStartChapter2={() => {
+          clearBeatTimer();
+          audioManager.stopVoice();
+          setOverrideCaption(null);
+          setOpeningObjective("Find someone who can help repair your car.");
+          devJumpToNode("square_hub");
+          setSceneResetKey((k) => k + 1);
+          setSessionEntered(true);
+        }}
+        onRestartChapter={() => {
+          clearBeatTimer();
+          audioManager.stopVoice();
+          setOverrideCaption(null);
+          setSceneResetKey((k) => k + 1);
+        }}
+        onReplayDialogue={handleReplayLine}
+        onResetAll={() => {
+          handleRestart();
+          setSceneResetKey((k) => k + 1);
+        }}
+        onClearSave={() => {
+          clearBeatTimer();
+          audioManager.stopVoice();
+          clearSavedGame();
+          setOverrideCaption(null);
+          setOpeningObjective(null);
+          setSceneResetKey((k) => k + 1);
+        }}
       />
     </div>
   );

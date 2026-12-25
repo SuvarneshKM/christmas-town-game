@@ -26,6 +26,19 @@ import {
   OPENING_AUDIO_LIST,
   OpeningAudioController,
 } from "@/lib/audio/openingCues";
+import {
+  CHAPTER_TWO_AUDIO_LIST,
+  type ChapterTwoView,
+} from "@/lib/audio/chapterTwoCues";
+import {
+  CHAPTER_THREE_AUDIO_LIST,
+  type ChapterThreeView,
+} from "@/lib/audio/chapterThreeCues";
+import {
+  ChapterTwoScene,
+  type ChapterTwoTelemetry,
+} from "./ChapterTwoScene";
+import { ChapterThreeScene } from "./ChapterThreeScene";
 import { useGameStore } from "@/store/gameStore";
 
 export function DevToolsClient({
@@ -39,8 +52,20 @@ export function DevToolsClient({
     createInitialState(STORY_MANIFEST),
   );
   const [previewingId, setPreviewingId] = useState<string | null>(null);
+  const [ch2PreviewView, setCh2PreviewView] = useState<ChapterTwoView | null>(null);
+  const [ch2Caption, setCh2Caption] = useState<string>("");
+  const [ch2Volume, setCh2Volume] = useState(0.85);
+  const [ch2Telemetry, setCh2Telemetry] = useState<ChapterTwoTelemetry | null>(null);
+  const [ch3PreviewView, setCh3PreviewView] = useState<ChapterThreeView | null>(null);
+  const [ch3Caption, setCh3Caption] = useState("");
+  const ch2ReplayConvRef = useRef<(() => void) | null>(null);
+  const ch3ReplayConvRef = useRef<(() => void) | null>(null);
   const previewControllerRef = useRef<OpeningAudioController | null>(null);
   const resetLiveSave = useGameStore((s) => s.resetSave);
+  const clearSavedGame = useGameStore((s) => s.clearSavedGame);
+  const mixer = useGameStore((s) => s.mixer);
+  const recordEvidence = useGameStore((s) => s.recordEvidence);
+  const recordItem = useGameStore((s) => s.recordItem);
 
   function stopPreview() {
     previewControllerRef.current?.stopAll(100);
@@ -48,13 +73,13 @@ export function DevToolsClient({
     setPreviewingId(null);
   }
 
-  function playPreview(item: (typeof OPENING_AUDIO_LIST)[number]) {
+  function playPreview(item: { id: string; src: string }) {
     stopPreview();
     const ctrl = new OpeningAudioController();
     previewControllerRef.current = ctrl;
     setPreviewingId(item.id);
     ctrl.play(item.src, {
-      volume: 0.9,
+      volume: ch2Volume,
       onEnd: () => {
         setPreviewingId((curr) => (curr === item.id ? null : curr));
       },
@@ -115,6 +140,12 @@ export function DevToolsClient({
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <Link
+              href="/dev/voice"
+              className="rounded-lg border border-amber-700/70 bg-amber-950/40 px-3 py-2 text-amber-100 hover:border-amber-400"
+            >
+              Voice Director&apos;s Lab
+            </Link>
+            <Link
               href="/play"
               className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-zinc-200 hover:border-amber-500"
             >
@@ -122,7 +153,43 @@ export function DevToolsClient({
             </Link>
             <button
               type="button"
-              onClick={() => setSimState(createInitialState(STORY_MANIFEST))}
+              onClick={() => {
+                stopPreview();
+                setSimState(createInitialState(STORY_MANIFEST));
+              }}
+              className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-zinc-200 hover:border-amber-500"
+            >
+              Start Ch 1
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                stopPreview();
+                const ch2 = STORY_MANIFEST.nodes.square_hub;
+                setSimState((prev) => ({
+                  ...prev,
+                  currentNodeId: ch2.id,
+                  currentSceneId: ch2.sceneId,
+                  bellCount: Math.max(1, prev.bellCount),
+                  flags: {
+                    ...prev.flags,
+                    heard_frequency: true,
+                    chapter_1_complete: true,
+                  },
+                  endingId: null,
+                }));
+                setCh2PreviewView("square");
+              }}
+              className="rounded-lg border border-amber-700/70 bg-amber-950/40 px-3 py-2 text-amber-100 hover:border-amber-400"
+            >
+              Start Ch 2
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                stopPreview();
+                setSimState(createInitialState(STORY_MANIFEST));
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-zinc-200 hover:border-zinc-500"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -130,10 +197,14 @@ export function DevToolsClient({
             </button>
             <button
               type="button"
-              onClick={resetLiveSave}
+              onClick={() => {
+                stopPreview();
+                resetLiveSave();
+                clearSavedGame();
+              }}
               className="rounded-lg border border-red-900/70 bg-red-950/40 px-3 py-2 text-red-200 hover:bg-red-900/50"
             >
-              Reset Live Save
+              Clear Save
             </button>
           </div>
         </header>
@@ -358,6 +429,304 @@ export function DevToolsClient({
               </div>
               <div className="grid gap-1.5 sm:grid-cols-2">
                 {OPENING_AUDIO_LIST.map((item) => {
+                  const active = previewingId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => (active ? stopPreview() : playPreview(item))}
+                      className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-[11px] transition ${
+                        active
+                          ? "border-amber-500 bg-amber-950/35 text-amber-100"
+                          : "border-zinc-800 bg-zinc-900/60 text-zinc-200 hover:border-zinc-600"
+                      }`}
+                    >
+                      <span className="truncate">{item.label}</span>
+                      <span className="ml-2 shrink-0 font-mono text-[9px] uppercase text-zinc-500">
+                        {active ? "Playing" : item.category}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Chapter 2 Direct Scene & Audio Preview */}
+            <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] uppercase tracking-wider text-amber-300">
+                  Chapter 2 — Town Square Preview
+                </p>
+                <div className="flex items-center gap-2 text-[10px] text-zinc-400">
+                  <label htmlFor="dev-ch2-vol">Vol</label>
+                  <input
+                    id="dev-ch2-vol"
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={Math.round(ch2Volume * 100)}
+                    onChange={(e) => setCh2Volume(Number(e.target.value) / 100)}
+                    className="w-20 accent-amber-500"
+                  />
+                  <span className="font-mono">{Math.round(ch2Volume * 100)}%</span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { id: "square", label: "Town Square" },
+                    { id: "tree", label: "Christmas Tree" },
+                    { id: "present", label: "Mysterious Present" },
+                    { id: "clock", label: "Clock Tower" },
+                    { id: "woman", label: "Woman Dialogue" },
+                    { id: "toy_shop", label: "Toy Shop Door" },
+                  ] as const
+                ).map((target) => (
+                  <button
+                    key={target.id}
+                    type="button"
+                    onClick={() => {
+                      stopPreview();
+                      setCh2Caption("");
+                      setCh2PreviewView(target.id);
+                    }}
+                    className={`rounded-md border px-2.5 py-1 text-[11px] transition ${
+                      ch2PreviewView === target.id
+                        ? "border-amber-500 bg-amber-950/40 text-amber-100"
+                        : "border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-amber-500/70"
+                    }`}
+                  >
+                    {target.label}
+                  </button>
+                ))}
+                {ch2PreviewView && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCh2PreviewView(null);
+                      setCh2Caption("");
+                    }}
+                    className="rounded-md border border-red-900/70 bg-red-950/40 px-2.5 py-1 text-[11px] text-red-200"
+                  >
+                    Close Preview
+                  </button>
+                )}
+              </div>
+
+              {ch2PreviewView && (
+                <div className="relative h-72 w-full overflow-hidden rounded-lg border border-zinc-800 bg-black">
+                  <ChapterTwoScene
+                    key={ch2PreviewView}
+                    active
+                    initialView={ch2PreviewView}
+                    mixer={{ ...mixer, master: ch2Volume }}
+                    audioMuted={false}
+                    onDiscoverEvidence={recordEvidence}
+                    onCaption={(speaker, text) =>
+                      setCh2Caption(text ? `${speaker}: ${text}` : "")
+                    }
+                    onObjectiveChange={() => {}}
+                    onTelemetry={setCh2Telemetry}
+                    onReplayConversationReady={(fn) => {
+                      ch2ReplayConvRef.current = fn;
+                    }}
+                  />
+                  {ch2Caption && (
+                    <div className="pointer-events-none absolute inset-x-3 bottom-2 z-30 rounded bg-black/80 px-2.5 py-1 text-center text-[11px] text-zinc-100">
+                      {ch2Caption}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Live Chapter 2 Audio Debug Panel */}
+              {ch2PreviewView && (
+                <div className="rounded-lg border border-zinc-800/90 bg-zinc-900/50 p-3 text-[11px] space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono uppercase tracking-wider text-amber-300">
+                      Audio Debug Panel
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => ch2ReplayConvRef.current?.()}
+                      className="rounded border border-amber-600/60 bg-amber-950/35 px-2.5 py-0.5 text-[10px] text-amber-100 hover:bg-amber-900/50"
+                    >
+                      Replay Full Conversation
+                    </button>
+                  </div>
+                  <p className="text-zinc-300">
+                    Active dialogue:{" "}
+                    <span className="text-amber-100">
+                      {ch2Telemetry?.activeDialogue ?? "—"}
+                    </span>
+                  </p>
+                  <p className="text-zinc-400">
+                    Duck factor:{" "}
+                    <span className="font-mono text-zinc-200">
+                      {ch2Telemetry?.duckFactor?.toFixed(2) ?? "1.00"}
+                    </span>{" "}
+                    · Missing assets:{" "}
+                    <span className="font-mono text-emerald-300">
+                      {missingAudioFiles.length}
+                    </span>
+                  </p>
+                  <div>
+                    <p className="text-zinc-500">Playing tracks ({ch2Telemetry?.tracks.length ?? 0}):</p>
+                    {ch2Telemetry?.tracks.length ? (
+                      <ul className="mt-1 space-y-0.5 font-mono text-[10px] text-zinc-300">
+                        {ch2Telemetry.tracks.map((t) => (
+                          <li key={t.src}>
+                            • {t.src.split("/").pop()} [{t.channel}] vol={t.volume}{" "}
+                            {t.loop ? "(loop)" : ""}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="font-mono text-[10px] text-zinc-500">None</p>
+                    )}
+                  </div>
+                  {ch2Telemetry && ch2Telemetry.errors.length > 0 && (
+                    <div className="rounded border border-red-900/60 bg-red-950/30 p-2 text-red-200">
+                      <p className="font-medium">Playback errors:</p>
+                      <ul className="mt-0.5 font-mono text-[10px]">
+                        {ch2Telemetry.errors.map((err, i) => (
+                          <li key={i}>• {err}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                {CHAPTER_TWO_AUDIO_LIST.map((item) => {
+                  const active = previewingId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => (active ? stopPreview() : playPreview(item))}
+                      className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-[11px] transition ${
+                        active
+                          ? "border-amber-500 bg-amber-950/35 text-amber-100"
+                          : "border-zinc-800 bg-zinc-900/60 text-zinc-200 hover:border-zinc-600"
+                      }`}
+                    >
+                      <span className="truncate">{item.label}</span>
+                      <span className="ml-2 shrink-0 font-mono text-[9px] uppercase text-zinc-500">
+                        {active ? "Playing" : item.category}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Chapter 3 — The Toymaker Direct Preview */}
+            <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] uppercase tracking-wider text-amber-300">
+                  Chapter 3 — The Toymaker Preview
+                </p>
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => ch3ReplayConvRef.current?.()}
+                    className="rounded border border-amber-600/60 bg-amber-950/35 px-2 py-0.5 text-[10px] text-amber-100"
+                  >
+                    Replay Workbench
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      recordItem("brass_key");
+                      setSimState((prev) => ({
+                        ...prev,
+                        inventory: prev.inventory.includes("brass_key")
+                          ? prev.inventory
+                          : [...prev.inventory, "brass_key"],
+                      }));
+                    }}
+                    className="rounded border border-emerald-700/60 bg-emerald-950/35 px-2 py-0.5 text-[10px] text-emerald-100"
+                  >
+                    Give Brass Key
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { id: "interior", label: "Interior" },
+                    { id: "working", label: "Working" },
+                    { id: "miniature", label: "Miniature" },
+                    { id: "shelf", label: "Shelf" },
+                    { id: "music_open", label: "Music Box" },
+                    { id: "player_figurine", label: "Workbench" },
+                    { id: "key_table", label: "Key Table" },
+                  ] as const
+                ).map((target) => (
+                  <button
+                    key={target.id}
+                    type="button"
+                    onClick={() => {
+                      stopPreview();
+                      setCh3Caption("");
+                      setCh3PreviewView(target.id);
+                    }}
+                    className={`rounded-md border px-2.5 py-1 text-[11px] transition ${
+                      ch3PreviewView === target.id
+                        ? "border-amber-500 bg-amber-950/40 text-amber-100"
+                        : "border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-amber-500/70"
+                    }`}
+                  >
+                    {target.label}
+                  </button>
+                ))}
+                {ch3PreviewView && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCh3PreviewView(null);
+                      setCh3Caption("");
+                    }}
+                    className="rounded-md border border-red-900/70 bg-red-950/40 px-2.5 py-1 text-[11px] text-red-200"
+                  >
+                    Close
+                  </button>
+                )}
+              </div>
+
+              {ch3PreviewView && (
+                <div className="relative h-72 w-full overflow-hidden rounded-lg border border-zinc-800 bg-black">
+                  <ChapterThreeScene
+                    key={ch3PreviewView}
+                    active
+                    initialView={ch3PreviewView}
+                    hasBrassKey={simState.inventory.includes("brass_key")}
+                    mixer={{ ...mixer, master: ch2Volume }}
+                    audioMuted={false}
+                    onDiscoverEvidence={recordEvidence}
+                    onPickupKey={() => recordItem("brass_key")}
+                    onCaption={(speaker, text) =>
+                      setCh3Caption(text ? `${speaker}: ${text}` : "")
+                    }
+                    onObjectiveChange={() => {}}
+                    onReplayConversationReady={(fn) => {
+                      ch3ReplayConvRef.current = fn;
+                    }}
+                  />
+                  {ch3Caption && (
+                    <div className="pointer-events-none absolute inset-x-3 bottom-2 z-30 rounded bg-black/80 px-2.5 py-1 text-center text-[11px] text-zinc-100">
+                      {ch3Caption}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                {CHAPTER_THREE_AUDIO_LIST.map((item) => {
                   const active = previewingId === item.id;
                   return (
                     <button

@@ -1,0 +1,98 @@
+[
+  {
+    "file": "/audio/ambience/town-ambience.mp3",
+    "duration_seconds": 40.0,
+    "loop": true,
+    "source": "https://freesound.org/s/371181/",
+    "original": "371181__klankbeeld__calm-wintergarden-006-160117_0845.flac",
+    "crop_start": 30,
+    "crop_duration": 42,
+    "crossfade_seconds": 2,
+    "peak_dbfs": -5,
+    "filter": "highpass=f=45"
+  },
+  {
+    "file": "/audio/ambience/christmas-music.mp3",
+    "duration_seconds": 42.2,
+    "loop": false,
+    "source": "https://freesound.org/s/86650/",
+    "original": "86650__acclivity__musicboxcarol.wav",
+    "crop_start": 4.3,
+    "crop_duration": 42.2,
+    "crossfade_seconds": 0,
+    "peak_dbfs": -4,
+    "filter": "highpass=f=160,lowpass=f=2800"
+  },
+  {
+    "file": "/audio/ambience/clock-ticking.mp3",
+    "duration_seconds": 21.0,
+    "loop": true,
+    "source": "https://freesound.org/s/171043/",
+    "original": "171043__st303__mechanical-alarm-clock-is-ticking-slava.wav",
+    "crop_start": 10,
+    "crop_duration": 22,
+    "crossfade_seconds": 1,
+    "peak_dbfs": -5,
+    "filter": "highpass=f=65"
+  },
+  {
+    "file": "/audio/sfx/present-inspect.mp3",
+    "duration_seconds": 3.7,
+    "loop": false,
+    "source": "https://freesound.org/s/181774/",
+    "original": "181774__keweldog__rustling-paper.wav",
+    "crop_start": 0.45,
+    "crop_duration": 3.7,
+    "crossfade_seconds": 0,
+    "peak_dbfs": -3,
+    "filter": "highpass=f=70"
+  },
+  {
+    "file": "/audio/sfx/wooden-door-open.mp3",
+    "duration_seconds": 5.0,
+    "loop": false,
+    "source": "https://freesound.org/s/214082/",
+    "original": "214082__zabuhailo__doorcreaking11.flac",
+    "crop_start": 0,
+    "crop_duration": 5,
+    "crossfade_seconds": 0,
+    "peak_dbfs": -3,
+    "filter": "highpass=f=45"
+  },
+  {
+    "file": "/audio/sfx/wooden-door-close.mp3",
+    "duration_seconds": 1.23,
+    "loop": false,
+    "source": "https://freesound.org/s/216879/",
+    "original": "216879__castironcarousel__squeaky-wooden-door-solid-close.wav",
+    "crop_start": 0,
+    "crop_duration": 1.23,
+    "crossfade_seconds": 0,
+    "peak_dbfs": -3,
+    "filter": "highpass=f=45"
+  },
+  {
+    "file": "/audio/sfx/shop-door-chime.mp3",
+    "duration_seconds": 3.5,
+    "loop": false,
+    "source": "https://freesound.org/s/72197/",
+    "original": "72197__shall555__sh_shop_door_bell_openclose.wav",
+    "crop_start": 0,
+    "crop_duration": 3.5,
+    "crossfade_seconds": 0,
+    "peak_dbfs": -4,
+    "filter": "highpass=f=100"
+  },
+  {
+    "file": "/audio/sfx/raven-call.mp3",
+    "duration_seconds": 5.0,
+    "loop": false,
+    "source": "https://freesound.org/s/554752/",
+    "original": "554752__garuda1982__ravens-attack-busshard-raptor-field-recording.wav",
+    "crop_start": 2,
+    "crop_duration": 5,
+    "crossfade_seconds": 0,
+    "peak_dbfs": -5,
+    "filter": "highpass=f=180,lowpass=f=4000"
+  }
+]

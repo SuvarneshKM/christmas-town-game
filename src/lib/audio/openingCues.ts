@@ -21,19 +21,88 @@ export interface OpeningTrackOptions {
 export class OpeningAudioController {
   private tracks = new Map<
     string,
-    { howl: Howl; channel: Exclude<AudioChannel, "master">; baseVol: number }
+    { howl: Howl; channel: Exclude<AudioChannel, "master">; baseVol: number; loop: boolean }
   >();
   private muted = false;
   private volumes: MixerVolumes | null = null;
   private disposed = false;
+  private duckFactor = 1;
+  private errors: string[] = [];
+  private listeners = new Set<(snap: { tracks: { src: string; channel: string; volume: number; loop: boolean }[]; errors: string[]; duckFactor: number }) => void>();
+
+  public subscribeTelemetry(
+    listener: (snap: { tracks: { src: string; channel: string; volume: number; loop: boolean }[]; errors: string[]; duckFactor: number }) => void,
+  ): () => void {
+    this.listeners.add(listener);
+    listener(this.getTelemetry());
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  public getTelemetry() {
+    const list: { src: string; channel: string; volume: number; loop: boolean }[] = [];
+    for (const [src, entry] of this.tracks.entries()) {
+      list.push({
+        src,
+        channel: entry.channel,
+        volume: Number(this.getTargetVolume(entry.channel, entry.baseVol).toFixed(2)),
+        loop: entry.loop,
+      });
+    }
+    return {
+      tracks: list,
+      errors: [...this.errors],
+      duckFactor: this.duckFactor,
+    };
+  }
+
+  private emitTelemetry(): void {
+    const snap = this.getTelemetry();
+    for (const listener of this.listeners) {
+      listener(snap);
+    }
+  }
 
   public setSettings(volumes: MixerVolumes, muted: boolean): void {
     this.volumes = volumes;
     this.muted = muted;
+    this.applyVolumes(120);
+    this.emitTelemetry();
+  }
+
+  public setDucking(factor: number, fadeMs = 300): void {
+    this.duckFactor = Math.max(0.05, Math.min(1, factor));
+    this.applyVolumes(fadeMs);
+    this.emitTelemetry();
+  }
+
+  public setTrackVolume(src: string, nextBaseVol: number, fadeMs = 700): void {
+    const entry = this.tracks.get(src);
+    if (!entry) return;
+    entry.baseVol = Math.max(0, Math.min(1, nextBaseVol));
+    const target = this.getTargetVolume(entry.channel, entry.baseVol);
+    try {
+      if (entry.howl.playing() && fadeMs > 0) {
+        entry.howl.fade(entry.howl.volume(), target, fadeMs);
+      } else {
+        entry.howl.volume(target);
+      }
+    } catch {
+      // Ignore unloaded track
+    }
+    this.emitTelemetry();
+  }
+
+  private applyVolumes(fadeMs = 150): void {
     for (const entry of this.tracks.values()) {
       const target = this.getTargetVolume(entry.channel, entry.baseVol);
       try {
-        entry.howl.volume(target);
+        if (entry.howl.playing() && fadeMs > 0) {
+          entry.howl.fade(entry.howl.volume(), target, fadeMs);
+        } else {
+          entry.howl.volume(target);
+        }
       } catch {
         // Ignore unloaded track
       }
@@ -45,8 +114,9 @@ export class OpeningAudioController {
     baseVol: number,
   ): number {
     if (this.muted) return 0;
-    if (!this.volumes) return Math.max(0, Math.min(1, baseVol));
-    return computeEffectiveGain(this.volumes, channel, this.muted) * baseVol;
+    const duck = channel === "dialogue" ? 1 : this.duckFactor;
+    if (!this.volumes) return Math.max(0, Math.min(1, baseVol * duck));
+    return computeEffectiveGain(this.volumes, channel, this.muted, duck) * baseVol;
   }
 
   public isPlaying(src: string): boolean {
@@ -70,13 +140,17 @@ export class OpeningAudioController {
     this.stop(src, 0);
 
     let finished = false;
-    const finishOnce = () => {
+    const finishOnce = (errMsg?: string) => {
       if (finished) return;
       finished = true;
+      if (errMsg) {
+        this.errors = [...this.errors.slice(-7), `${src}: ${errMsg}`];
+      }
       if (!options.loop) {
         this.tracks.delete(src);
         options.onEnd?.();
       }
+      this.emitTelemetry();
     };
 
     const howl = new Howl({
@@ -84,12 +158,13 @@ export class OpeningAudioController {
       html5: true,
       loop: Boolean(options.loop),
       volume: options.fadeInMs ? 0 : targetVol,
-      onend: finishOnce,
-      onloaderror: finishOnce,
-      onplayerror: finishOnce,
+      onend: () => finishOnce(),
+      onloaderror: () => finishOnce("load error"),
+      onplayerror: () => finishOnce("play blocked/error"),
     });
 
-    this.tracks.set(src, { howl, channel, baseVol });
+    this.tracks.set(src, { howl, channel, baseVol, loop: Boolean(options.loop) });
+    this.emitTelemetry();
 
     try {
       howl.play();
@@ -97,7 +172,7 @@ export class OpeningAudioController {
         howl.fade(0, targetVol, options.fadeInMs);
       }
     } catch {
-      finishOnce();
+      finishOnce("play exception");
       return null;
     }
 
@@ -156,6 +231,7 @@ export class OpeningAudioController {
     const entry = this.tracks.get(src);
     if (!entry) return;
     this.tracks.delete(src);
+    this.emitTelemetry();
 
     try {
       if (fadeOutMs > 0 && entry.howl.playing()) {

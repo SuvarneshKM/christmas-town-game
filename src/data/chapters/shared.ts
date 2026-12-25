@@ -117,7 +117,7 @@ export const SPEAKERS: Record<SpeakerId, SpeakerMeta> = {
     name: "Clara Vance",
     role: "Toymaker",
     accentColor: "#fbbf24",
-    defaultVoice: "ananya_en_expressive",
+    defaultVoice: "ishita_en_stories",
   },
   father_marcus: {
     id: "father_marcus",
@@ -131,7 +131,7 @@ export const SPEAKERS: Record<SpeakerId, SpeakerMeta> = {
     name: "Evelyn Hale",
     role: "Postmistress",
     accentColor: "#c4b5fd",
-    defaultVoice: "ananya_en_expressive",
+    defaultVoice: "ishita_en_stories",
   },
   nick: {
     id: "nick",
@@ -315,5 +315,65 @@ export const ITEMS: Record<string, InventoryItem> = {
     kind: "evidence",
     foundIn: "clock_tower",
     symbol: "file",
+  },
+  mysterious_present_note: {
+    id: "mysterious_present_note",
+    name: "Blank Gift Tag",
+    description:
+      "A snow-dusted gift beneath the square tree addressed to you—yet no one remembers leaving it there.",
+    kind: "evidence",
+    foundIn: "town_square",
+    symbol: "note",
+    hidden: true,
+  },
+  frozen_clock_1147: {
+    id: "frozen_clock_1147",
+    name: "Stopped Town Clock (11:47 PM)",
+    description:
+      "The town square clock tower ticked once—then stopped dead at 11:47 PM, the exact minute your car died.",
+    kind: "evidence",
+    foundIn: "town_square",
+    symbol: "bell",
+    hidden: true,
+  },
+  miniature_car_clue: {
+    id: "miniature_car_clue",
+    name: "Miniature Car Model",
+    description:
+      "A tiny hand-painted model of your own stalled car sitting outside the miniature iron gate.",
+    kind: "evidence",
+    foundIn: "toy_shop",
+    symbol: "note",
+    hidden: true,
+  },
+  girl_figurine_clue: {
+    id: "girl_figurine_clue",
+    name: "Carved Girl Figurine",
+    description:
+      "A wooden figurine on the shelf whose face feels eerily familiar.",
+    kind: "evidence",
+    foundIn: "toy_shop",
+    symbol: "note",
+    hidden: true,
+  },
+  music_box_supernatural: {
+    id: "music_box_supernatural",
+    name: "Self-Playing Music Box",
+    description:
+      "Its lid snapped shut, yet the muffled melody resumed from inside after two seconds of silence.",
+    kind: "evidence",
+    foundIn: "toy_shop",
+    symbol: "bell",
+    hidden: true,
+  },
+  repeated_visit_drawer: {
+    id: "repeated_visit_drawer",
+    name: "Drawer of Duplicate Figurines",
+    description:
+      "Dozens of unfinished wooden carvings sharing your exact face—proof you've stood in this workshop before.",
+    kind: "evidence",
+    foundIn: "toy_shop",
+    symbol: "file",
+    hidden: true,
   },
 };

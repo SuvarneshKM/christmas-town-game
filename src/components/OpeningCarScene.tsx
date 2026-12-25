@@ -157,7 +157,6 @@ export function OpeningCarScene({
 
   const audioRef = useRef<OpeningAudioController | null>(null);
   const timersRef = useRef<number[]>([]);
-  const startedRef = useRef(false);
   const actionLockRef = useRef<"none" | "ignition" | "exit">("none");
   const cancelledRef = useRef(false);
 
@@ -184,34 +183,28 @@ export function OpeningCarScene({
   }, []);
 
   // Keep live audio volumes & mute synced with mixer store
+  const mixerRef = useRef(mixer);
+  const mutedRef = useRef(audioMuted);
   useEffect(() => {
+    mixerRef.current = mixer;
+    mutedRef.current = audioMuted;
     audioRef.current?.setSettings(mixer, audioMuted);
   }, [mixer, audioMuted]);
 
-  // Cancel sequence & unload audio cleanly on unmount
+  // Strict Mode safe lifecycle: create and clean up controller inside the SAME effect
   useEffect(() => {
+    if (!active) return;
     cancelledRef.current = false;
-    return () => {
-      cancelledRef.current = true;
-      clearTimers();
-      audioRef.current?.stopAll(200);
-    };
-  }, [clearTimers]);
-
-  // Steps 1–4: Loop car-driving + cabin-wind -> crossfade to engine-failure -> stop driving, keep cabin-wind -> wait for ignition click
-  useEffect(() => {
-    if (!active || startedRef.current) return;
-    startedRef.current = true;
+    actionLockRef.current = "none";
 
     const controller = new OpeningAudioController();
-    controller.setSettings(mixer, audioMuted);
+    controller.setSettings(mixerRef.current, mutedRef.current);
     audioRef.current = controller;
 
     void (async () => {
       onObjectiveChange("Christmas Eve — 11:47 PM");
       onCaption("", "", "#94a3b8");
 
-      // 1. Loop car-driving.mp3 and cabin-wind.mp3
       controller.play(OPENING_ASSETS.audio.cabinWind, {
         loop: true,
         channel: "ambience",
@@ -228,7 +221,6 @@ export function OpeningCarScene({
       await wait(3400);
       if (cancelledRef.current) return;
 
-      // 2. Crossfade driving audio into engine-failure.mp3
       setPhase("engine_failure");
       const engineFailDone = controller.playAndWait(
         OPENING_ASSETS.audio.engineFailure,
@@ -239,13 +231,22 @@ export function OpeningCarScene({
       await engineFailDone;
       if (cancelledRef.current) return;
 
-      // 3. Stop driving audio ensured, continue cabin wind, wait for player to click ignition
       controller.stop(OPENING_ASSETS.audio.carDriving, 200);
       setPhase("broken");
       onObjectiveChange("Try the ignition");
       onCaption("11:47 PM", "The engine died.", "#cbd5e1");
     })();
-  }, [active, mixer, audioMuted, onCaption, onObjectiveChange, wait]);
+
+    return () => {
+      cancelledRef.current = true;
+      clearTimers();
+      controller.stopAll(200);
+      if (audioRef.current === controller) {
+        audioRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
 
   // Steps 5–13: Strict sequential radio & figure reveal sequence
   const handleTryIgnition = useCallback(() => {

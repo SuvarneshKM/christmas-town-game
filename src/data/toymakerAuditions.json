@@ -1,0 +1,20 @@
+{
+  "model": "bulbul:v4-pro",
+  "entries": [
+    {
+      "speaker": "shubh_en_narration_gentle",
+      "text": "More times than you'd believe. You always come looking for help... at a place that doesn't know how to end.",
+      "publicUrl": "/audio/auditions/toymaker/toymaker-audition-shubh_en_narration_gentle.wav"
+    },
+    {
+      "speaker": "rustom_en_suspense",
+      "text": "More times than you'd believe. You always come looking for help... at a place that doesn't know how to end.",
+      "publicUrl": "/audio/auditions/toymaker/toymaker-audition-rustom_en_suspense.wav"
+    },
+    {
+      "speaker": "deven_en_conversation",
+      "text": "More times than you'd believe. You always come looking for help... at a place that doesn't know how to end.",
+      "publicUrl": "/audio/auditions/toymaker/toymaker-audition-deven_en_conversation.wav"
+    }
+  ]
+}

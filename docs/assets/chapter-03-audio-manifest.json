@@ -1,0 +1,101 @@
+[
+  {
+    "path": "/audio/ambience/workshop-ambience.mp3",
+    "source": "417957__nixeno__nixeno-hospital-room-ambience-with-oxygen-system-noise.mp3",
+    "source_url": "https://freesound.org/s/417957/",
+    "start": 0,
+    "duration": 30,
+    "loop": true,
+    "license": "unverified"
+  },
+  {
+    "path": "/audio/sfx/wood-carving.mp3",
+    "source": "654926__soundman2733__wood_carving.wav",
+    "source_url": "https://freesound.org/s/654926/",
+    "start": 0,
+    "duration": 12,
+    "loop": true,
+    "license": "unverified"
+  },
+  {
+    "path": "/audio/sfx/wooden-floor-creak.mp3",
+    "source": "554759__fmaudio__creaking-from-floor-of-mid-stairs-landing.wav",
+    "source_url": "https://freesound.org/s/554759/",
+    "start": 5.05,
+    "duration": 4,
+    "loop": false,
+    "license": "unverified"
+  },
+  {
+    "path": "/audio/sfx/wooden-footsteps.mp3",
+    "source": "546362__panosa__footsteps-on-wooden-floor.wav",
+    "source_url": "https://freesound.org/s/546362/",
+    "start": 0.05,
+    "duration": 7,
+    "loop": false,
+    "license": "unverified"
+  },
+  {
+    "path": "/audio/ambience/music-box.mp3",
+    "source": "162791__timgormly__music-box-feeling.aiff",
+    "source_url": "https://freesound.org/s/162791/",
+    "start": 0,
+    "duration": 18,
+    "loop": true,
+    "license": "unverified"
+  },
+  {
+    "path": "/audio/sfx/music-box-close.mp3",
+    "source": "795444__randbsoundbites__wooden-jewellery-box.wav",
+    "source_url": "https://freesound.org/s/795444/",
+    "start": 1.05,
+    "duration": 2.5,
+    "loop": false,
+    "license": "unverified"
+  },
+  {
+    "path": "/audio/sfx/drawer-open.mp3",
+    "source": "561406__garuda1982__open-and-close-old-wooden-drawer-sound-effect.wav",
+    "source_url": "https://freesound.org/s/561406/",
+    "start": 4.75,
+    "duration": 4,
+    "loop": false,
+    "license": "unverified"
+  },
+  {
+    "path": "/audio/sfx/figurine-movement.mp3",
+    "source": "863212__alexarje__wooden-mannequin-soundaction-234.wav",
+    "source_url": "https://freesound.org/s/863212/",
+    "start": 1.35,
+    "duration": 3,
+    "loop": false,
+    "license": "unverified"
+  },
+  {
+    "path": "/audio/sfx/carving-tool-down.mp3",
+    "source": "242548__bathroomcrooner__tools-placed-on-wooden-surface.wav",
+    "source_url": "https://freesound.org/s/242548/",
+    "start": 13.65,
+    "duration": 2,
+    "loop": false,
+    "license": "unverified"
+  },
+  {
+    "path": "/audio/sfx/key-on-table.mp3",
+    "source": "593520__robinbarnard__dropping-metal-keys-on-wooden-table.wav",
+    "source_url": "https://freesound.org/s/593520/",
+    "start": 4.25,
+    "duration": 2,
+    "loop": false,
+    "license": "unverified"
+  },
+  {
+    "path": "/audio/sfx/key-pickup.mp3",
+    "source": "788310__realsquink__key-pickup.wav",
+    "source_url": "https://freesound.org/s/788310/",
+    "start": 0,
+    "duration": 1.15,
+    "loop": false,
+    "license": "unverified"
+  }
+]

@@ -58,10 +58,20 @@ interface GameStoreState {
   mixerOpen: boolean;
   drawerTab: DrawerTab;
   hasHydrated: boolean;
+  playerName: string;
+  chapterTwoCompleted: boolean;
+  chapterThreeCompleted: boolean;
 
   setHasHydrated: (hydrated: boolean) => void;
   startNewGame: () => void;
   choose: (choiceId: string) => void;
+  recordEvidence: (evidenceId: string) => void;
+  recordItem: (itemId: string) => void;
+  setPlayerName: (name: string) => void;
+  setChapterTwoCompleted: (done: boolean) => void;
+  setChapterThreeCompleted: (done: boolean) => void;
+  devJumpToNode: (nodeId: string) => void;
+  clearSavedGame: () => void;
   toggleMute: () => void;
   setChannelVolume: (channel: AudioChannel, value: number) => void;
   toggleRadioFilter: () => void;
@@ -88,6 +98,9 @@ export const useGameStore = create<GameStoreState>()(
       mixerOpen: false,
       drawerTab: null,
       hasHydrated: false,
+      playerName: "",
+      chapterTwoCompleted: false,
+      chapterThreeCompleted: false,
 
       setHasHydrated: (hydrated) => set({ hasHydrated: hydrated }),
 
@@ -99,6 +112,90 @@ export const useGameStore = create<GameStoreState>()(
           lastSavedAt: now,
           lastError: null,
           drawerTab: null,
+          chapterTwoCompleted: false,
+          chapterThreeCompleted: false,
+        });
+      },
+
+      recordEvidence: (evidenceId) => {
+        const current = get().engine;
+        if (current.evidence.includes(evidenceId)) return;
+        const now = Date.now();
+        set({
+          engine: {
+            ...current,
+            evidence: [...current.evidence, evidenceId],
+            updatedAt: now,
+          },
+          hasActiveSave: true,
+          lastSavedAt: now,
+        });
+      },
+
+      recordItem: (itemId) => {
+        const current = get().engine;
+        if (current.inventory.includes(itemId)) return;
+        const now = Date.now();
+        set({
+          engine: {
+            ...current,
+            inventory: [...current.inventory, itemId],
+            updatedAt: now,
+          },
+          hasActiveSave: true,
+          lastSavedAt: now,
+        });
+      },
+
+      setPlayerName: (name) => set({ playerName: name.trim().slice(0, 24) }),
+
+      setChapterTwoCompleted: (done) => set({ chapterTwoCompleted: done }),
+      setChapterThreeCompleted: (done) => set({ chapterThreeCompleted: done }),
+
+      devJumpToNode: (nodeId) => {
+        const target = STORY_MANIFEST.nodes[nodeId];
+        if (!target) return;
+        const current = get().engine;
+        const now = Date.now();
+        // When jumping directly to Chapter 2, initialize Chapter 1 completion flags so it plays cleanly
+        const ch2PrereqFlags =
+          target.id === "square_hub"
+            ? {
+                ...current.flags,
+                heard_frequency: true,
+                chapter_1_complete: true,
+              }
+            : current.flags;
+        set({
+          engine: {
+            ...current,
+            currentNodeId: target.id,
+            currentSceneId: target.sceneId,
+            bellCount: target.id === "square_hub" ? Math.max(1, current.bellCount) : current.bellCount,
+            flags: ch2PrereqFlags,
+            endingId: target.isEnding ? (target.endingId ?? target.id) : null,
+            visitedNodeIds: current.visitedNodeIds.includes(target.id)
+              ? current.visitedNodeIds
+              : [...current.visitedNodeIds, target.id],
+            updatedAt: now,
+          },
+          lastError: null,
+          drawerTab: null,
+        });
+      },
+
+      clearSavedGame: () => {
+        if (typeof window !== "undefined") {
+          window.localStorage.removeItem(SAVE_STORAGE_KEY);
+        }
+        const now = Date.now();
+        set({
+          engine: createInitialState(STORY_MANIFEST, now),
+          hasActiveSave: false,
+          lastSavedAt: null,
+          lastError: null,
+          drawerTab: null,
+          chapterTwoCompleted: false,
         });
       },
 
@@ -175,6 +272,9 @@ export const useGameStore = create<GameStoreState>()(
         mixer: state.mixer,
         radioFilterEnabled: state.radioFilterEnabled,
         showSubtitles: state.showSubtitles,
+        playerName: state.playerName,
+        chapterTwoCompleted: state.chapterTwoCompleted,
+        chapterThreeCompleted: state.chapterThreeCompleted,
       }),
       merge: (persisted, current) => {
         const data = (persisted ?? {}) as Partial<GameStoreState>;

@@ -1,0 +1,158 @@
+[
+  {
+    "file": "public/audio/ambience/car-driving.mp3",
+    "duration": 10.5,
+    "sources": [
+      {
+        "filename": "245080__robinhood76__05166-car-driving-on-frosted-snow.wav",
+        "url": "https://freesound.org/s/245080/"
+      }
+    ],
+    "edit": "12\u201323s; cabin low-pass, crossfade loop; includes tyre sound",
+    "loop": true
+  },
+  {
+    "file": "public/audio/sfx/engine-failure.mp3",
+    "duration": 4.0,
+    "sources": [
+      {
+        "filename": "881525__mihacappy__412_coldstart.wav",
+        "url": "https://freesound.org/s/881525/"
+      }
+    ],
+    "edit": "16\u201321s cold-start source, slowed and faded to approximate stall; not actual stall recording",
+    "loop": false
+  },
+  {
+    "file": "public/audio/sfx/ignition-failed.mp3",
+    "duration": 2.0,
+    "sources": [
+      {
+        "filename": "636004__j_soundeffects__engine-fail-to-start-on-1979-mercury-zephyr-sedan.wav",
+        "url": "https://freesound.org/s/636004/"
+      }
+    ],
+    "edit": "1.85\u20133.85s; single failed start attempt",
+    "loop": false
+  },
+  {
+    "file": "public/audio/ambience/outside-wind.mp3",
+    "duration": 29.0,
+    "sources": [
+      {
+        "filename": "329037__a23spyro__winter-wind-mash-up-fast-2.wav",
+        "url": "https://freesound.org/s/329037/"
+      }
+    ],
+    "edit": "2\u201332s, crossfade loop",
+    "loop": true
+  },
+  {
+    "file": "public/audio/ambience/cabin-wind.mp3",
+    "duration": 29.0,
+    "sources": [
+      {
+        "filename": "329037__a23spyro__winter-wind-mash-up-fast-2.wav",
+        "url": "https://freesound.org/s/329037/"
+      }
+    ],
+    "edit": "same wind, low-pass cabin perspective",
+    "loop": true
+  },
+  {
+    "file": "public/audio/sfx/radio-power-on.mp3",
+    "duration": 2.35,
+    "sources": [
+      {
+        "filename": "349912__ylearkisto__radio-putkiradio-old-radio-switch-on-humming-warming-up-noise-switch-off-1950s-1960s.wav",
+        "url": "https://freesound.org/s/349912/"
+      }
+    ],
+    "edit": "0.35\u20132.7s switch and initial hum",
+    "loop": false
+  },
+  {
+    "file": "public/audio/sfx/radio-tuning.mp3",
+    "duration": 4.5,
+    "sources": [
+      {
+        "filename": "269702__mrauralization__fm-radio-tuning.wav",
+        "url": "https://freesound.org/s/269702/"
+      }
+    ],
+    "edit": "1\u20135.5s tuning excerpt",
+    "loop": false
+  },
+  {
+    "file": "public/audio/sfx/radio-static-rise.mp3",
+    "duration": 2.03,
+    "sources": [
+      {
+        "filename": "244619__copyc4t__radio-static-rise.flac",
+        "url": "https://freesound.org/s/244619/"
+      }
+    ],
+    "edit": "full rising static",
+    "loop": false
+  },
+  {
+    "file": "public/audio/ambience/radio-static.mp3",
+    "duration": 4.65,
+    "sources": [
+      {
+        "filename": "269702__mrauralization__fm-radio-tuning.wav",
+        "url": "https://freesound.org/s/269702/"
+      }
+    ],
+    "edit": "6\u201311s tuning/noise excerpt loop; may contain tuning variation",
+    "loop": true
+  },
+  {
+    "file": "public/audio/sfx/radio-cutoff.mp3",
+    "duration": 1.8,
+    "sources": [
+      {
+        "filename": "349912__ylearkisto__radio-putkiradio-old-radio-switch-on-humming-warming-up-noise-switch-off-1950s-1960s.wav",
+        "url": "https://freesound.org/s/349912/"
+      }
+    ],
+    "edit": "24.3\u201326.1s switch-off tail",
+    "loop": false
+  },
+  {
+    "file": "public/audio/sfx/car-door-open.mp3",
+    "duration": 2.95,
+    "sources": [
+      {
+        "filename": "271554__inspectorj__car-door-opening-a.wav",
+        "url": "https://freesound.org/s/271554/"
+      }
+    ],
+    "edit": "0\u20132.95s opening sequence",
+    "loop": false
+  },
+  {
+    "file": "public/audio/sfx/snow-footsteps.mp3",
+    "duration": 7.95,
+    "sources": [
+      {
+        "filename": "807866__designerschoice__feethmn-samsung-galaxy-smartphone-cu_footsteps-snow-crunchy_nicholas-judy_tdc.wav",
+        "url": "https://freesound.org/s/807866/"
+      }
+    ],
+    "edit": "0.15\u20138.1s footsteps",
+    "loop": false
+  },
+  {
+    "file": "public/audio/sfx/church-bell.mp3",
+    "duration": 12.0,
+    "sources": [
+      {
+        "filename": "701127__kevp888__voc_230816-2309_fr_lunch_time_in_town_with_church_bells.wav",
+        "url": "https://freesound.org/s/701127/"
+      }
+    ],
+    "edit": "24\u201336s town ambience excerpt; may contain other outdoor sounds; bell isolation not verified",
+    "loop": false
+  }
+]
