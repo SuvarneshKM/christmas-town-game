@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { PROLOGUE_MANIFEST } from "@/data/prologue";
+import { STORY_MANIFEST } from "@/data/story";
 import {
   applyChoice,
   createInitialState,
@@ -15,9 +15,35 @@ import {
   type MixerVolumes,
 } from "@/lib/audio/config";
 
-export type DrawerTab = "inventory" | "evidence" | "log" | null;
+export type DrawerTab = "inventory" | "evidence" | "trust" | "log" | null;
 
 export const SAVE_STORAGE_KEY = "christmas-town-thirteenth-bell-save-v1";
+
+function migrateEngineState(saved: Partial<EngineState> | undefined): EngineState {
+  const fallback = createInitialState(STORY_MANIFEST);
+  if (!saved || !saved.currentNodeId || !STORY_MANIFEST.nodes[saved.currentNodeId]) {
+    return fallback;
+  }
+
+  return {
+    ...fallback,
+    ...saved,
+    storyId: STORY_MANIFEST.id,
+    storyVersion: STORY_MANIFEST.version,
+    bellCount: typeof saved.bellCount === "number" ? saved.bellCount : 0,
+    trust: {
+      ...fallback.trust,
+      ...(saved.trust ?? {}),
+    },
+    flags: { ...(saved.flags ?? {}) },
+    inventory: Array.isArray(saved.inventory) ? saved.inventory : [],
+    evidence: Array.isArray(saved.evidence) ? saved.evidence : [],
+    visitedNodeIds: Array.isArray(saved.visitedNodeIds)
+      ? saved.visitedNodeIds
+      : [saved.currentNodeId],
+    choiceHistory: Array.isArray(saved.choiceHistory) ? saved.choiceHistory : [],
+  };
+}
 
 interface GameStoreState {
   engine: EngineState;
@@ -50,7 +76,7 @@ interface GameStoreState {
 export const useGameStore = create<GameStoreState>()(
   persist(
     (set, get) => ({
-      engine: createInitialState(PROLOGUE_MANIFEST),
+      engine: createInitialState(STORY_MANIFEST),
       hasActiveSave: false,
       lastSavedAt: null,
       lastError: null,
@@ -68,7 +94,7 @@ export const useGameStore = create<GameStoreState>()(
       startNewGame: () => {
         const now = Date.now();
         set({
-          engine: createInitialState(PROLOGUE_MANIFEST, now),
+          engine: createInitialState(STORY_MANIFEST, now),
           hasActiveSave: true,
           lastSavedAt: now,
           lastError: null,
@@ -80,7 +106,7 @@ export const useGameStore = create<GameStoreState>()(
         const current = get().engine;
         try {
           const now = Date.now();
-          const result = applyChoice(PROLOGUE_MANIFEST, current, choiceId, now);
+          const result = applyChoice(STORY_MANIFEST, current, choiceId, now);
           set({
             engine: result.state,
             hasActiveSave: true,
@@ -130,7 +156,7 @@ export const useGameStore = create<GameStoreState>()(
       resetSave: () => {
         const now = Date.now();
         set({
-          engine: createInitialState(PROLOGUE_MANIFEST, now),
+          engine: createInitialState(STORY_MANIFEST, now),
           hasActiveSave: false,
           lastSavedAt: null,
           lastError: null,
@@ -155,6 +181,7 @@ export const useGameStore = create<GameStoreState>()(
         return {
           ...current,
           ...data,
+          engine: migrateEngineState(data.engine),
           mixer: {
             ...DEFAULT_MIXER_VOLUMES,
             ...(data.mixer ?? {}),

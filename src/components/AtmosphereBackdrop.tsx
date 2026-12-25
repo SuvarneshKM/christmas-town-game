@@ -12,16 +12,19 @@ const ATMOSPHERE_CLASSES: Record<AtmosphereId, string> = {
     "bg-[radial-gradient(circle_at_50%_12%,rgba(186,230,253,0.14),transparent_44%),radial-gradient(circle_at_50%_68%,rgba(127,29,29,0.20),transparent_52%),linear-gradient(180deg,#080c14_0%,#07090f_55%,#040507_100%)]",
   belfry_shadow:
     "bg-[radial-gradient(circle_at_50%_16%,rgba(185,28,28,0.28),transparent_46%),radial-gradient(circle_at_50%_88%,rgba(15,23,42,0.88),transparent_60%),linear-gradient(180deg,#0c0609_0%,#060609_55%,#030305_100%)]",
+  toy_shop:
+    "bg-[radial-gradient(circle_at_30%_32%,rgba(217,119,6,0.22),transparent_44%),radial-gradient(circle_at_78%_70%,rgba(69,26,3,0.34),transparent_50%),linear-gradient(180deg,#110c09_0%,#090707_60%,#050405_100%)]",
+  church_nave:
+    "bg-[radial-gradient(circle_at_50%_18%,rgba(96,165,250,0.14),transparent_42%),radial-gradient(circle_at_50%_72%,rgba(245,158,11,0.12),transparent_44%),linear-gradient(180deg,#080c16_0%,#06080f_60%,#030407_100%)]",
+  post_office:
+    "bg-[radial-gradient(circle_at_68%_28%,rgba(167,139,250,0.16),transparent_42%),radial-gradient(circle_at_24%_70%,rgba(217,119,6,0.14),transparent_48%),linear-gradient(180deg,#0b0a12_0%,#07070c_60%,#040407_100%)]",
+  santas_parlor:
+    "bg-[radial-gradient(circle_at_50%_68%,rgba(220,38,38,0.22),transparent_46%),radial-gradient(circle_at_50%_24%,rgba(217,119,6,0.16),transparent_45%),linear-gradient(180deg,#120708_0%,#090607_60%,#040304_100%)]",
 };
 
 function GateSilhouette() {
   return (
-    <svg
-      viewBox="0 0 1200 700"
-      preserveAspectRatio="xMidYMax slice"
-      className="h-full w-full opacity-[0.22]"
-      aria-hidden="true"
-    >
+    <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" className="h-full w-full opacity-[0.22]" aria-hidden="true">
       <g fill="#030407" stroke="#1e293b" strokeWidth="1.5">
         <rect x="260" y="210" width="26" height="490" />
         <rect x="914" y="210" width="26" height="490" />
@@ -39,12 +42,7 @@ function GateSilhouette() {
 
 function RadioCabinSilhouette() {
   return (
-    <svg
-      viewBox="0 0 1200 700"
-      preserveAspectRatio="xMidYMid slice"
-      className="h-full w-full opacity-[0.28]"
-      aria-hidden="true"
-    >
+    <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" className="h-full w-full opacity-[0.28]" aria-hidden="true">
       <g stroke="#1e293b" strokeWidth="2" fill="none">
         <rect x="90" y="80" width="1020" height="460" rx="8" stroke="#0f172a" strokeWidth="18" />
         <line x1="430" y1="80" x2="430" y2="540" stroke="#0f172a" strokeWidth="12" />
@@ -60,12 +58,7 @@ function RadioCabinSilhouette() {
 
 function BelfrySilhouette({ menacing = false }: { menacing?: boolean }) {
   return (
-    <svg
-      viewBox="0 0 1200 700"
-      preserveAspectRatio="xMidYMax slice"
-      className={`h-full w-full ${menacing ? "opacity-[0.34]" : "opacity-[0.24]"}`}
-      aria-hidden="true"
-    >
+    <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" className={`h-full w-full ${menacing ? "opacity-[0.34]" : "opacity-[0.24]"}`} aria-hidden="true">
       <g fill="#030407">
         <polygon points="600,32 518,185 682,185" />
         <rect x="536" y="185" width="128" height="150" />
@@ -75,6 +68,18 @@ function BelfrySilhouette({ menacing = false }: { menacing?: boolean }) {
         <path d="M0 620 L180 570 L280 590 L380 520 L516 565 L516 700 L0 700 Z" />
         <path d="M684 565 L820 518 L920 585 L1035 552 L1200 618 L1200 700 L684 700 Z" />
       </g>
+    </svg>
+  );
+}
+
+function InteriorArchSilhouette() {
+  return (
+    <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" className="h-full w-full opacity-[0.24]" aria-hidden="true">
+      <g fill="none" stroke="#1f2937" strokeWidth="14">
+        <path d="M180 700 L180 280 Q600 30 1020 280 L1020 700" />
+        <line x1="180" y1="520" x2="1020" y2="520" strokeWidth="8" opacity="0.6" />
+      </g>
+      <rect x="0" y="590" width="1200" height="110" fill="#040508" />
     </svg>
   );
 }
@@ -95,12 +100,8 @@ export function AtmosphereBackdrop({
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-      {/* Base scene lighting */}
-      <div
-        className={`absolute inset-0 transition-all duration-1000 ${ATMOSPHERE_CLASSES[atmosphere]}`}
-      />
+      <div className={`absolute inset-0 transition-all duration-1000 ${ATMOSPHERE_CLASSES[atmosphere]}`} />
 
-      {/* Optional image backdrop with graceful fallback */}
       {imageSrc && !imageFailed && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -111,30 +112,36 @@ export function AtmosphereBackdrop({
         />
       )}
 
-      {/* Scene-specific original architectural silhouettes */}
       <div className="absolute inset-0 transition-opacity duration-1000">
         {atmosphere === "foggy_gate" && <GateSilhouette />}
         {atmosphere === "radio_cabin" && <RadioCabinSilhouette />}
         {atmosphere === "frozen_square" && <BelfrySilhouette />}
         {atmosphere === "belfry_shadow" && <BelfrySilhouette menacing />}
+        {(atmosphere === "toy_shop" ||
+          atmosphere === "church_nave" ||
+          atmosphere === "post_office" ||
+          atmosphere === "santas_parlor") && <InteriorArchSilhouette />}
       </div>
 
-      {/* Flickering practical light sources */}
       {atmosphere === "foggy_gate" && (
         <div className="flicker-light absolute left-[24%] top-[28%] h-44 w-44 rounded-full bg-slate-200/8 blur-3xl" />
       )}
       {atmosphere === "radio_cabin" && (
         <div className="flicker-light absolute right-[10%] top-[34%] h-64 w-64 rounded-full bg-amber-500/14 blur-3xl" />
       )}
-      {atmosphere === "frozen_square" && (
-        <div className="flicker-light absolute left-1/2 top-0 h-96 w-36 -translate-x-1/2 bg-gradient-to-b from-sky-100/10 to-transparent blur-2xl" />
+      {atmosphere === "toy_shop" && (
+        <div className="flicker-light absolute left-[28%] top-[30%] h-56 w-56 rounded-full bg-amber-400/14 blur-3xl" />
+      )}
+      {atmosphere === "church_nave" && (
+        <div className="flicker-light absolute left-1/2 top-[12%] h-72 w-48 -translate-x-1/2 rounded-full bg-sky-300/10 blur-3xl" />
+      )}
+      {atmosphere === "santas_parlor" && (
+        <div className="flicker-light absolute bottom-[12%] left-1/2 h-56 w-72 -translate-x-1/2 rounded-full bg-red-600/14 blur-3xl" />
       )}
 
-      {/* Drifting fog banks */}
       <div className="fog-layer-a absolute -inset-x-[15%] bottom-[-12%] h-[52vh] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(148,163,184,0.11),transparent_68%)] blur-2xl" />
       <div className="fog-layer-b absolute -inset-x-[18%] bottom-[4%] h-[40vh] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(100,116,139,0.08),transparent_66%)] blur-3xl" />
 
-      {/* Breathing dread crimson wash */}
       <div
         className="ambient-pulse absolute inset-0 transition-opacity duration-1000"
         style={{
@@ -144,7 +151,6 @@ export function AtmosphereBackdrop({
         }}
       />
 
-      {/* Film grain & anamorphic vignette */}
       <div className="film-grain absolute -inset-2 opacity-60" />
       <div className="vignette-overlay absolute inset-0" />
       <div className="letterbox-bar absolute inset-x-0 top-0 h-20" />

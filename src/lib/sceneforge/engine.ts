@@ -12,9 +12,13 @@ import type {
 
 const MIN_DREAD = 0;
 const MAX_DREAD = 100;
+const MIN_TRUST = 0;
+const MAX_TRUST = 100;
+const MIN_BELL = 0;
+const MAX_BELL = 13;
 
-function clampDread(value: number): number {
-  return Math.max(MIN_DREAD, Math.min(MAX_DREAD, Math.round(value)));
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, Math.round(value)));
 }
 
 function appendUnique(list: string[], value: string): string[] {
@@ -36,6 +40,10 @@ export function getCurrentNode(
   return getNode(manifest, state.currentNodeId);
 }
 
+export function getTrust(state: EngineState, characterId: string): number {
+  return state.trust?.[characterId] ?? 50;
+}
+
 export function evaluateCondition(
   state: EngineState,
   condition: Condition,
@@ -45,12 +53,20 @@ export function evaluateCondition(
       return state.inventory.includes(condition.itemId);
     case "has_evidence":
       return state.evidence.includes(condition.evidenceId);
+    case "min_evidence_count":
+      return state.evidence.length >= condition.value;
     case "flag_equals":
       return state.flags[condition.key] === condition.value;
     case "flag_exists":
       return Object.prototype.hasOwnProperty.call(state.flags, condition.key);
     case "dread_at_least":
       return state.dread >= condition.value;
+    case "trust_at_least":
+      return getTrust(state, condition.characterId) >= condition.value;
+    case "bell_count_at_least":
+      return (state.bellCount ?? 0) >= condition.value;
+    case "bell_count_below":
+      return (state.bellCount ?? 0) < condition.value;
     case "not":
       return !evaluateCondition(state, condition.condition);
     case "all":
@@ -76,6 +92,8 @@ export function applyEffects(
 
   const next: EngineState = {
     ...state,
+    trust: { ...(state.trust ?? {}) },
+    bellCount: state.bellCount ?? 0,
     flags: { ...state.flags },
     inventory: [...state.inventory],
     evidence: [...state.evidence],
@@ -102,7 +120,26 @@ export function applyEffects(
         break;
       }
       case "adjust_dread":
-        next.dread = clampDread(next.dread + effect.delta);
+        next.dread = clamp(next.dread + effect.delta, MIN_DREAD, MAX_DREAD);
+        break;
+      case "adjust_trust": {
+        const current = getTrust(next, effect.characterId);
+        next.trust[effect.characterId] = clamp(
+          current + effect.delta,
+          MIN_TRUST,
+          MAX_TRUST,
+        );
+        break;
+      }
+      case "ring_bell":
+        next.bellCount = clamp(
+          next.bellCount + (effect.by ?? 1),
+          MIN_BELL,
+          MAX_BELL,
+        );
+        break;
+      case "set_bell_count":
+        next.bellCount = clamp(effect.value, MIN_BELL, MAX_BELL);
         break;
       case "set_ending":
         next.endingId = effect.endingId;
@@ -118,12 +155,21 @@ export function createInitialState(
   now = Date.now(),
 ): EngineState {
   const startNode = getNode(manifest, manifest.startNodeId);
+  const initialTrust: Record<string, number> = {};
+  if (manifest.characters) {
+    for (const meta of Object.values(manifest.characters)) {
+      initialTrust[meta.id] = clamp(meta.initialTrust, MIN_TRUST, MAX_TRUST);
+    }
+  }
+
   const baseState: EngineState = {
     storyId: manifest.id,
     storyVersion: manifest.version,
     currentNodeId: startNode.id,
     currentSceneId: startNode.sceneId,
     dread: 12,
+    bellCount: 0,
+    trust: initialTrust,
     flags: {},
     inventory: [],
     evidence: [],

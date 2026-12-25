@@ -1,17 +1,35 @@
-export type SceneId = "arrival" | "radio_transmission" | "town_square";
+export type SceneId =
+  | "arrival"
+  | "radio_transmission"
+  | "town_square"
+  | "toy_shop"
+  | "church"
+  | "post_office"
+  | "santas_house"
+  | "clock_tower";
 
 export type SpeakerId =
   | "narrator"
   | "protagonist"
   | "whisper"
   | "radio_voice"
-  | "caretaker";
+  | "caretaker"
+  | "clara"
+  | "father_marcus"
+  | "mrs_hale"
+  | "nick";
+
+export type CharacterId = "clara" | "father_marcus" | "mrs_hale" | "nick";
 
 export type AtmosphereId =
   | "foggy_gate"
   | "radio_cabin"
   | "frozen_square"
-  | "belfry_shadow";
+  | "belfry_shadow"
+  | "toy_shop"
+  | "church_nave"
+  | "post_office"
+  | "santas_parlor";
 
 export type FlagValue = boolean | number | string;
 
@@ -21,6 +39,17 @@ export interface SpeakerMeta {
   role: string;
   accentColor: string;
   italic?: boolean;
+  defaultVoice?: string;
+}
+
+export interface CharacterMeta {
+  id: CharacterId;
+  name: string;
+  role: string;
+  location: SceneId;
+  accentColor: string;
+  initialTrust: number;
+  summary: string;
 }
 
 export interface SceneMeta {
@@ -38,7 +67,19 @@ export interface InventoryItem {
   description: string;
   kind: "item" | "evidence";
   foundIn: SceneId;
-  symbol: "key" | "lantern" | "radio" | "file" | "camera" | "badge" | "note";
+  symbol:
+    | "key"
+    | "lantern"
+    | "radio"
+    | "file"
+    | "camera"
+    | "badge"
+    | "note"
+    | "tape"
+    | "bell"
+    | "letter"
+    | "gear";
+  hidden?: boolean;
 }
 
 export interface AudioCue {
@@ -48,6 +89,7 @@ export interface AudioCue {
   sfx?: "bell" | "static" | "wind" | "footsteps" | "chime";
   sarvamText?: string;
   sarvamSpeaker?: string;
+  emotionHint?: string;
 }
 
 export interface DialogueLine {
@@ -61,9 +103,13 @@ export interface DialogueLine {
 export type Condition =
   | { type: "has_item"; itemId: string }
   | { type: "has_evidence"; evidenceId: string }
+  | { type: "min_evidence_count"; value: number }
   | { type: "flag_equals"; key: string; value: FlagValue }
   | { type: "flag_exists"; key: string }
   | { type: "dread_at_least"; value: number }
+  | { type: "trust_at_least"; characterId: CharacterId; value: number }
+  | { type: "bell_count_at_least"; value: number }
+  | { type: "bell_count_below"; value: number }
   | { type: "not"; condition: Condition }
   | { type: "all"; conditions: Condition[] }
   | { type: "any"; conditions: Condition[] };
@@ -75,6 +121,9 @@ export type Effect =
   | { type: "set_flag"; key: string; value: FlagValue }
   | { type: "increment_flag"; key: string; by?: number }
   | { type: "adjust_dread"; delta: number }
+  | { type: "adjust_trust"; characterId: CharacterId; delta: number }
+  | { type: "ring_bell"; by?: number }
+  | { type: "set_bell_count"; value: number }
   | { type: "set_ending"; endingId: string };
 
 export type ChoiceTone = "cautious" | "bold" | "curious" | "dread";
@@ -104,19 +153,22 @@ export interface StoryNode {
   choices: Choice[];
   onEnterEffects?: Effect[];
   isEnding?: boolean;
-  endingId?: string;
+  endingId?: "escape" | "eternal_christmas" | "the_truth" | string;
   endingTitle?: string;
+  endingTagline?: string;
   endingSummary?: string;
 }
 
 export interface StoryManifest {
   id: string;
   title: string;
+  tagline?: string;
   subtitle: string;
   version: string;
   startNodeId: string;
   scenes: Record<SceneId, SceneMeta>;
   speakers: Record<SpeakerId, SpeakerMeta>;
+  characters?: Record<CharacterId, CharacterMeta>;
   items: Record<string, InventoryItem>;
   nodes: Record<string, StoryNode>;
 }
@@ -135,6 +187,8 @@ export interface EngineState {
   currentNodeId: string;
   currentSceneId: SceneId;
   dread: number;
+  bellCount: number;
+  trust: Record<string, number>;
   flags: Record<string, FlagValue>;
   inventory: string[];
   evidence: string[];

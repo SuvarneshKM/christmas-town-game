@@ -673,8 +673,9 @@ class GameAudioManager {
   }
 
   public playSfx(
-    kind: "bell" | "static" | "wind" | "footsteps" | "chime",
+    kind: "bell" | "static" | "wind" | "footsteps" | "chime" | "ignition",
     gainScale = 1,
+    pan = 0,
   ): void {
     if (!this.isBrowser || this.muted) return;
     const channel: Exclude<AudioChannel, "master"> =
@@ -693,9 +694,32 @@ class GameAudioManager {
       const now = ctx.currentTime;
       const master = ctx.createGain();
       master.gain.setValueAtTime(0.14 * level, now);
-      master.connect(ctx.destination);
 
-      if (kind === "bell" || kind === "chime") {
+      const safePan = Math.max(-1, Math.min(1, pan));
+      if (typeof ctx.createStereoPanner === "function" && safePan !== 0) {
+        const panner = ctx.createStereoPanner();
+        panner.pan.setValueAtTime(safePan, now);
+        master.connect(panner);
+        panner.connect(ctx.destination);
+      } else {
+        master.connect(ctx.destination);
+      }
+
+      if (kind === "ignition") {
+        // Dead engine click + low starter cough
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(92, now);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 0.22);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.45, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(gain);
+        gain.connect(master);
+        osc.start(now);
+        osc.stop(now + 0.26);
+      } else if (kind === "bell" || kind === "chime") {
         const baseFreq = kind === "bell" ? 130.81 : 523.25;
         const partials = kind === "bell" ? [1, 2.0, 2.756, 4.07] : [1, 2];
         const decay = kind === "bell" ? 3.8 : 1.0;

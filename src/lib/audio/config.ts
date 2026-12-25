@@ -58,6 +58,30 @@ export const ATMOSPHERE_AUDIO_PROFILES: Record<AtmosphereId, AmbienceBedProfile>
     drone: 0.82,
     bellIntervalMs: 9_500,
   },
+  toy_shop: {
+    wind: 0.18,
+    static: 0.08,
+    drone: 0.34,
+    bellIntervalMs: 18_000,
+  },
+  church_nave: {
+    wind: 0.22,
+    static: 0.04,
+    drone: 0.62,
+    bellIntervalMs: 16_000,
+  },
+  post_office: {
+    wind: 0.34,
+    static: 0.28,
+    drone: 0.28,
+    bellIntervalMs: null,
+  },
+  santas_parlor: {
+    wind: 0.14,
+    static: 0.2,
+    drone: 0.46,
+    bellIntervalMs: 15_000,
+  },
 };
 
 export function clampVolume(value: number): number {
