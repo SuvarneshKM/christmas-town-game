@@ -29,6 +29,7 @@ import { EndingSummaryCard } from "./EndingSummaryCard";
 import { OpeningCarScene } from "./OpeningCarScene";
 import { ChapterTwoScene } from "./ChapterTwoScene";
 import { ChapterThreeScene } from "./ChapterThreeScene";
+import { ChapterFourScene } from "./ChapterFourScene";
 import { SceneStage } from "./SceneStage";
 import { DevToolbar } from "./DevToolbar";
 
@@ -173,11 +174,12 @@ export function GameClient() {
 
   useEffect(() => {
     if (!sessionEntered || !hasHydrated) return;
-    // Chapters 1, 2, and 3 drive their own real MP3 ambience layers
+    // Chapters 1–4 drive their own real MP3 ambience layers
     if (
       currentNode.id === "arrival_gate" ||
       currentNode.id === "square_hub" ||
-      currentNode.id === "toy_shop_entry"
+      currentNode.id === "toy_shop_entry" ||
+      currentNode.id === "post_office_entry"
     ) {
       return;
     }
@@ -192,11 +194,12 @@ export function GameClient() {
   // Automatic spoken dialogue / audio playback synced with subtle caption
   useEffect(() => {
     if (!sessionEntered || !hasHydrated || !activeLine) return;
-    // Chapters 1, 2, and 3 manage their own audio playback sequences
+    // Chapters 1–4 manage their own audio playback sequences
     if (
       currentNode.id === "arrival_gate" ||
       currentNode.id === "square_hub" ||
-      currentNode.id === "toy_shop_entry"
+      currentNode.id === "toy_shop_entry" ||
+      currentNode.id === "post_office_entry"
     ) {
       return;
     }
@@ -326,7 +329,8 @@ export function GameClient() {
   const captionToShow: FloatingCaption | null =
     currentNode.id === "arrival_gate" ||
     currentNode.id === "square_hub" ||
-    currentNode.id === "toy_shop_entry"
+    currentNode.id === "toy_shop_entry" ||
+    currentNode.id === "post_office_entry"
       ? overrideCaption && overrideCaption.text
         ? overrideCaption
         : null
@@ -342,7 +346,8 @@ export function GameClient() {
   const displayedObjective =
     (currentNode.id === "arrival_gate" ||
       currentNode.id === "square_hub" ||
-      currentNode.id === "toy_shop_entry") &&
+      currentNode.id === "toy_shop_entry" ||
+      currentNode.id === "post_office_entry") &&
     openingObjective
       ? openingObjective
       : objective.headline;
@@ -480,7 +485,31 @@ export function GameClient() {
             onReplayReady={(fn) => {
               chapterTwoReplayRef.current = fn;
             }}
-            onChapterComplete={() => setChapterThreeCompleted(true)}
+            onChapterComplete={() => {
+              setChapterThreeCompleted(true);
+              setOverrideCaption(null);
+              setOpeningObjective("Enter the Post Office");
+              devJumpToNode("post_office_entry");
+              setSceneResetKey((k) => k + 1);
+            }}
+          />
+        ) : currentNode.id === "post_office_entry" ? (
+          <ChapterFourScene
+            key={`ch4-${sceneResetKey}`}
+            active={sessionEntered}
+            mixer={mixer}
+            audioMuted={audioMuted}
+            playerName={playerName}
+            hasBrassKey={engine.inventory.includes("brass_key")}
+            onDiscoverEvidence={recordEvidence}
+            onCollectLetter={() => recordItem("forgotten_letter_item")}
+            onCaption={(speaker, text, accent) =>
+              setOverrideCaption(text ? { speaker, text, accent } : null)
+            }
+            onObjectiveChange={setOpeningObjective}
+            onReplayReady={(fn) => {
+              chapterTwoReplayRef.current = fn;
+            }}
           />
         ) : (
           <SceneStage

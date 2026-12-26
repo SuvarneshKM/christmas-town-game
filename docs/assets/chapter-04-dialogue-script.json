@@ -1,0 +1,110 @@
+[
+  {
+    "id": "arrival",
+    "character": "player",
+    "text": "The post office... this must be it.",
+    "target_file": "/audio/dialogue/en-IN/chapter-04/arrival.wav"
+  },
+  {
+    "id": "clock",
+    "character": "player",
+    "text": "<confused>That time again...",
+    "target_file": "/audio/dialogue/en-IN/chapter-04/clock.wav"
+  },
+  {
+    "id": "letters",
+    "character": "player",
+    "text": "<confused>Why hasn’t anyone collected these?",
+    "target_file": "/audio/dialogue/en-IN/chapter-04/letters.wav"
+  },
+  {
+    "id": "mailbox",
+    "character": "player",
+    "text": "<confused>How do they know my name?",
+    "target_file": "/audio/dialogue/en-IN/chapter-04/mailbox.wav"
+  },
+  {
+    "id": "letter-01",
+    "character": "previous-loop-player",
+    "text": "<sad>If you’re reading this, you’ve forgotten everything again.",
+    "target_file": "/audio/dialogue/en-IN/chapter-04/letter-01.wav"
+  },
+  {
+    "id": "letter-02",
+    "character": "previous-loop-player",
+    "text": "This is the twelfth time I’ve tried to leave.",
+    "target_file": "/audio/dialogue/en-IN/chapter-04/letter-02.wav"
+  },
+  {
+    "id": "letter-03",
+    "character": "previous-loop-player",
+    "text": "<sad>The road always brings me back.",
+    "target_file": "/audio/dialogue/en-IN/chapter-04/letter-03.wav"
+  },
+  {
+    "id": "letter-04",
+    "character": "previous-loop-player",
+    "text": "The people remember pieces of me, but I remember nothing.",
+    "target_file": "/audio/dialogue/en-IN/chapter-04/letter-04.wav"
+  },
+  {
+    "id": "letter-05",
+    "character": "previous-loop-player",
+    "text": "<fear>When the bell rings thirteen times, everything starts again.",
+    "target_file": "/audio/dialogue/en-IN/chapter-04/letter-05.wav"
+  },
+  {
+    "id": "letter-06",
+    "character": "previous-loop-player",
+    "text": "There was a little girl. She disappeared during a snowstorm.",
+    "target_file": "/audio/dialogue/en-IN/chapter-04/letter-06.wav"
+  },
+  {
+    "id": "letter-07",
+    "character": "previous-loop-player",
+    "text": "<sad>Her father couldn’t accept that she was gone.",
+    "target_file": "/audio/dialogue/en-IN/chapter-04/letter-07.wav"
+  },
+  {
+    "id": "letter-08",
+    "character": "previous-loop-player",
+    "text": "He wished Christmas Eve would never end until she came home.",
+    "target_file": "/audio/dialogue/en-IN/chapter-04/letter-08.wav"
+  },
+  {
+    "id": "letter-09",
+    "character": "previous-loop-player",
+    "text": "<whisper>Someone granted that wish.",
+    "target_file": "/audio/dialogue/en-IN/chapter-04/letter-09.wav"
+  },
+  {
+    "id": "letter-10",
+    "character": "previous-loop-player",
+    "text": "Find the Bellkeeper. He knows how it began.",
+    "target_file": "/audio/dialogue/en-IN/chapter-04/letter-10.wav"
+  },
+  {
+    "id": "letter-11",
+    "character": "previous-loop-player",
+    "text": "<fear>And please... don’t make the same mistake I did.",
+    "target_file": "/audio/dialogue/en-IN/chapter-04/letter-11.wav"
+  },
+  {
+    "id": "letter-12",
+    "character": "previous-loop-player",
+    "text": "<whisper>Don’t trust the man in red.",
+    "target_file": "/audio/dialogue/en-IN/chapter-04/letter-12.wav"
+  },
+  {
+    "id": "memory-realization",
+    "character": "player",
+    "text": "<confused>That was me... I’ve been here before.",
+    "target_file": "/audio/dialogue/en-IN/chapter-04/memory-realization.wav"
+  },
+  {
+    "id": "exit",
+    "character": "player",
+    "text": "I need to find the Bellkeeper.",
+    "target_file": "/audio/dialogue/en-IN/chapter-04/exit.wav"
+  }
+]

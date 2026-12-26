@@ -5,10 +5,14 @@
     "sources": [
       {
         "filename": "245080__robinhood76__05166-car-driving-on-frosted-snow.wav",
-        "url": "https://freesound.org/s/245080/"
+        "url": "https://freesound.org/s/245080/",
+        "creator": "Robinhood76",
+        "license": "CC BY-NC (Non-Commercial Only)",
+        "status": "restricted",
+        "commercial_use": false
       }
     ],
-    "edit": "12\u201323s; cabin low-pass, crossfade loop; includes tyre sound",
+    "edit": "12–23s; cabin low-pass, crossfade loop; includes tyre sound",
     "loop": true
   },
   {
@@ -17,10 +21,15 @@
     "sources": [
       {
         "filename": "881525__mihacappy__412_coldstart.wav",
-        "url": "https://freesound.org/s/881525/"
+        "url": "https://freesound.org/s/881525/",
+        "creator": "Mihacappy",
+        "license": "CC0 1.0",
+        "status": "verified",
+        "commercial_use": true,
+        "notes": "Creator requests no AI training use"
       }
     ],
-    "edit": "16\u201321s cold-start source, slowed and faded to approximate stall; not actual stall recording",
+    "edit": "16–21s cold-start source, slowed and faded to approximate stall; not actual stall recording",
     "loop": false
   },
   {
@@ -29,10 +38,15 @@
     "sources": [
       {
         "filename": "636004__j_soundeffects__engine-fail-to-start-on-1979-mercury-zephyr-sedan.wav",
-        "url": "https://freesound.org/s/636004/"
+        "url": "https://freesound.org/s/636004/",
+        "creator": "j_soundeffects",
+        "license": "CC BY 4.0",
+        "status": "verified",
+        "commercial_use": true,
+        "attribution_required": true
       }
     ],
-    "edit": "1.85\u20133.85s; single failed start attempt",
+    "edit": "1.85–3.85s; single failed start attempt",
     "loop": false
   },
   {
@@ -41,10 +55,14 @@
     "sources": [
       {
         "filename": "329037__a23spyro__winter-wind-mash-up-fast-2.wav",
-        "url": "https://freesound.org/s/329037/"
+        "url": "https://freesound.org/s/329037/",
+        "creator": "a23spyro",
+        "license": "CC0 1.0",
+        "status": "verified",
+        "commercial_use": true
       }
     ],
-    "edit": "2\u201332s, crossfade loop",
+    "edit": "2–32s, crossfade loop",
     "loop": true
   },
   {
@@ -53,7 +71,11 @@
     "sources": [
       {
         "filename": "329037__a23spyro__winter-wind-mash-up-fast-2.wav",
-        "url": "https://freesound.org/s/329037/"
+        "url": "https://freesound.org/s/329037/",
+        "creator": "a23spyro",
+        "license": "CC0 1.0",
+        "status": "verified",
+        "commercial_use": true
       }
     ],
     "edit": "same wind, low-pass cabin perspective",
@@ -65,10 +87,15 @@
     "sources": [
       {
         "filename": "349912__ylearkisto__radio-putkiradio-old-radio-switch-on-humming-warming-up-noise-switch-off-1950s-1960s.wav",
-        "url": "https://freesound.org/s/349912/"
+        "url": "https://freesound.org/s/349912/",
+        "creator": "YleArkisto",
+        "license": "CC BY",
+        "status": "verified",
+        "commercial_use": true,
+        "attribution_required": true
       }
     ],
-    "edit": "0.35\u20132.7s switch and initial hum",
+    "edit": "0.35–2.7s switch and initial hum",
     "loop": false
   },
   {
@@ -77,10 +104,15 @@
     "sources": [
       {
         "filename": "269702__mrauralization__fm-radio-tuning.wav",
-        "url": "https://freesound.org/s/269702/"
+        "url": "https://freesound.org/s/269702/",
+        "creator": "MrAuralization",
+        "license": "CC BY 4.0",
+        "status": "verified",
+        "commercial_use": true,
+        "attribution_required": true
       }
     ],
-    "edit": "1\u20135.5s tuning excerpt",
+    "edit": "1–5.5s tuning excerpt",
     "loop": false
   },
   {
@@ -89,7 +121,12 @@
     "sources": [
       {
         "filename": "244619__copyc4t__radio-static-rise.flac",
-        "url": "https://freesound.org/s/244619/"
+        "url": "https://freesound.org/s/244619/",
+        "creator": "copyc4t",
+        "license": "CC BY",
+        "status": "verified",
+        "commercial_use": true,
+        "attribution_required": true
       }
     ],
     "edit": "full rising static",
@@ -101,10 +138,15 @@
     "sources": [
       {
         "filename": "269702__mrauralization__fm-radio-tuning.wav",
-        "url": "https://freesound.org/s/269702/"
+        "url": "https://freesound.org/s/269702/",
+        "creator": "MrAuralization",
+        "license": "CC BY 4.0",
+        "status": "verified",
+        "commercial_use": true,
+        "attribution_required": true
       }
     ],
-    "edit": "6\u201311s tuning/noise excerpt loop; may contain tuning variation",
+    "edit": "6–11s tuning/noise excerpt loop; may contain tuning variation",
     "loop": true
   },
   {
@@ -113,10 +155,15 @@
     "sources": [
       {
         "filename": "349912__ylearkisto__radio-putkiradio-old-radio-switch-on-humming-warming-up-noise-switch-off-1950s-1960s.wav",
-        "url": "https://freesound.org/s/349912/"
+        "url": "https://freesound.org/s/349912/",
+        "creator": "YleArkisto",
+        "license": "CC BY",
+        "status": "verified",
+        "commercial_use": true,
+        "attribution_required": true
       }
     ],
-    "edit": "24.3\u201326.1s switch-off tail",
+    "edit": "24.3–26.1s switch-off tail",
     "loop": false
   },
   {
@@ -125,10 +172,16 @@
     "sources": [
       {
         "filename": "271554__inspectorj__car-door-opening-a.wav",
-        "url": "https://freesound.org/s/271554/"
+        "url": "https://freesound.org/s/271554/",
+        "creator": "InspectorJ (Jonathan Shaw)",
+        "license": "CC BY",
+        "status": "verified",
+        "commercial_use": true,
+        "attribution_required": true,
+        "notes": "No standalone stock library redistribution"
       }
     ],
-    "edit": "0\u20132.95s opening sequence",
+    "edit": "0–2.95s opening sequence",
     "loop": false
   },
   {
@@ -137,10 +190,15 @@
     "sources": [
       {
         "filename": "807866__designerschoice__feethmn-samsung-galaxy-smartphone-cu_footsteps-snow-crunchy_nicholas-judy_tdc.wav",
-        "url": "https://freesound.org/s/807866/"
+        "url": "https://freesound.org/s/807866/",
+        "creator": "designerschoice (Nicholas A. Judy)",
+        "license": "CC0 / Royalty-Free",
+        "status": "verified",
+        "commercial_use": true,
+        "attribution_required": false
       }
     ],
-    "edit": "0.15\u20138.1s footsteps",
+    "edit": "0.15–8.1s footsteps",
     "loop": false
   },
   {
@@ -149,10 +207,15 @@
     "sources": [
       {
         "filename": "701127__kevp888__voc_230816-2309_fr_lunch_time_in_town_with_church_bells.wav",
-        "url": "https://freesound.org/s/701127/"
+        "url": "https://freesound.org/s/701127/",
+        "creator": "kevp888 (Kevin Luce)",
+        "license": "CC BY 4.0",
+        "status": "verified",
+        "commercial_use": true,
+        "attribution_required": true
       }
     ],
-    "edit": "24\u201336s town ambience excerpt; may contain other outdoor sounds; bell isolation not verified",
+    "edit": "24–36s town ambience excerpt; may contain other outdoor sounds; bell isolation not verified",
     "loop": false
   }
 ]

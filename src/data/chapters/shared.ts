@@ -376,4 +376,23 @@ export const ITEMS: Record<string, InventoryItem> = {
     symbol: "file",
     hidden: true,
   },
+  forgotten_letter_item: {
+    id: "forgotten_letter_item",
+    name: "The Forgotten Letter",
+    description:
+      "Written in your own handwriting from the twelfth loop. Reveals the missing girl, her father's wish, and warns: find the Bellkeeper—don't trust the man in red.",
+    kind: "item",
+    foundIn: "post_office",
+    symbol: "letter",
+  },
+  forgotten_letter_evidence: {
+    id: "forgotten_letter_evidence",
+    name: "Twelfth Loop Confession",
+    description:
+      "Proof you wrote this letter yourself during a previous Christmas Eve before forgetting everything at the thirteenth bell.",
+    kind: "evidence",
+    foundIn: "post_office",
+    symbol: "letter",
+    hidden: true,
+  },
 };

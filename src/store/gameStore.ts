@@ -165,12 +165,25 @@ export const useGameStore = create<GameStoreState>()(
                 heard_frequency: true,
                 chapter_1_complete: true,
               }
-            : current.flags;
+            : target.id === "post_office_entry"
+              ? {
+                  ...current.flags,
+                  heard_frequency: true,
+                  chapter_1_complete: true,
+                  chapter_3_complete: true,
+                }
+              : current.flags;
+        const nextInventory =
+          target.id === "post_office_entry" &&
+          !current.inventory.includes("brass_key")
+            ? [...current.inventory, "brass_key"]
+            : current.inventory;
         set({
           engine: {
             ...current,
             currentNodeId: target.id,
             currentSceneId: target.sceneId,
+            inventory: nextInventory,
             bellCount: target.id === "square_hub" ? Math.max(1, current.bellCount) : current.bellCount,
             flags: ch2PrereqFlags,
             endingId: target.isEnding ? (target.endingId ?? target.id) : null,
