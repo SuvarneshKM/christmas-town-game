@@ -1,0 +1,163 @@
+[
+  {
+    "id": "arrival",
+    "character": "player",
+    "text": "The Bellkeeper. He must be in there.",
+    "performance_direction": "quiet resolve",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/arrival.wav"
+  },
+  {
+    "id": "rope-warning",
+    "character": "bellkeeper",
+    "text": "Don’t touch that rope!",
+    "performance_direction": "sharp urgent warning; no robotic delivery",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/rope-warning.wav"
+  },
+  {
+    "id": "letter-found",
+    "character": "player",
+    "text": "I found a letter. It said you could help me.",
+    "performance_direction": "hesitant",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/letter-found.wav"
+  },
+  {
+    "id": "letter-request",
+    "character": "bellkeeper",
+    "text": "A letter? Let me see.",
+    "performance_direction": "suspicious, then curious",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/letter-request.wav"
+  },
+  {
+    "id": "remembered",
+    "character": "bellkeeper",
+    "text": "You’ve remembered more than last time.",
+    "performance_direction": "quiet, troubled",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/remembered.wav"
+  },
+  {
+    "id": "girl-recognized",
+    "character": "player",
+    "text": "That girl… I saw her outside my car.",
+    "performance_direction": "slow, shocked",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/girl-recognized.wav"
+  },
+  {
+    "id": "girl-question",
+    "character": "bellkeeper",
+    "text": "You saw her?",
+    "performance_direction": "startled",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/girl-question.wav"
+  },
+  {
+    "id": "girl-identity",
+    "character": "player",
+    "text": "Yes. Who is she?",
+    "performance_direction": "tense",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/girl-identity.wav"
+  },
+  {
+    "id": "daughter",
+    "character": "bellkeeper",
+    "text": "The clockmaker’s daughter. She never made it home that Christmas.",
+    "performance_direction": "soft grief",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/daughter.wav"
+  },
+  {
+    "id": "wish",
+    "character": "bellkeeper",
+    "text": "He wished Christmas Eve would never end until she came home.",
+    "performance_direction": "heavy, deliberate",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/wish.wav"
+  },
+  {
+    "id": "curse",
+    "character": "bellkeeper",
+    "text": "Something granted his wish. It turned his grief into a curse.",
+    "performance_direction": "hushed dread",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/curse.wav"
+  },
+  {
+    "id": "mechanism-awakes",
+    "character": "bellkeeper",
+    "text": "No, no… it’s moving again!",
+    "performance_direction": "fear, rising urgency",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/mechanism-awakes.wav"
+  },
+  {
+    "id": "gear-instruction",
+    "character": "bellkeeper",
+    "text": "Help me align those gears. We can delay the next bell.",
+    "performance_direction": "hurried instructions",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/gear-instruction.wav"
+  },
+  {
+    "id": "gear-solved",
+    "character": "bellkeeper",
+    "text": "That’ll hold it. Not for long.",
+    "performance_direction": "brief relief, then dread",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/gear-solved.wav"
+  },
+  {
+    "id": "end-loop",
+    "character": "player",
+    "text": "How do I end this?",
+    "performance_direction": "pleading",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/end-loop.wav"
+  },
+  {
+    "id": "undo-wish",
+    "character": "bellkeeper",
+    "text": "The wish must be taken back. Only the clockmaker can do that.",
+    "performance_direction": "firm",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/undo-wish.wav"
+  },
+  {
+    "id": "clockmaker-question",
+    "character": "player",
+    "text": "Then where is he?",
+    "performance_direction": "urgent",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/clockmaker-question.wav"
+  },
+  {
+    "id": "clockmaker-location",
+    "character": "bellkeeper",
+    "text": "At the clock tower. Still waiting for his daughter.",
+    "performance_direction": "grave",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/clockmaker-location.wav"
+  },
+  {
+    "id": "granter",
+    "character": "bellkeeper",
+    "text": "But first, you need to speak to the one who granted the wish.",
+    "performance_direction": "reluctant warning",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/granter.wav"
+  },
+  {
+    "id": "red-man",
+    "character": "player",
+    "text": "The man in red?",
+    "performance_direction": "frightened recognition",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/red-man.wav"
+  },
+  {
+    "id": "warning",
+    "character": "bellkeeper",
+    "text": "Don’t accept anything he offers you.",
+    "performance_direction": "intimate whisper",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/warning.wav"
+  },
+  {
+    "id": "escape",
+    "character": "bellkeeper",
+    "text": "Go! Now!",
+    "performance_direction": "shout, terrified",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/escape.wav"
+  },
+  {
+    "id": "objective",
+    "character": "player",
+    "text": "I need to find the man in red.",
+    "performance_direction": "low, determined",
+    "target_file": "/audio/dialogue/en-IN/chapter-05/objective.wav"
+  }
+]

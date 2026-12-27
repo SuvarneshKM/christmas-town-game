@@ -1,0 +1,149 @@
+[
+  {
+    "id": "arrival",
+    "character": "player",
+    "performance_direction": "uneasy",
+    "text": "The market was dark a second ago.",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/arrival.wav"
+  },
+  {
+    "id": "steps",
+    "character": "player",
+    "performance_direction": "quiet",
+    "text": "Those steps stopped when I did.",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/steps.wav"
+  },
+  {
+    "id": "welcome",
+    "character": "man-in-red",
+    "performance_direction": "familiar, almost pleased",
+    "text": "You’ve been looking for me.",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/welcome.wav"
+  },
+  {
+    "id": "question",
+    "character": "player",
+    "performance_direction": "accusing",
+    "text": "You granted the clockmaker’s wish?",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/question.wav"
+  },
+  {
+    "id": "wish",
+    "character": "man-in-red",
+    "performance_direction": "gentle",
+    "text": "I gave a grieving father exactly what he asked for.",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/wish.wav"
+  },
+  {
+    "id": "offer",
+    "character": "man-in-red",
+    "performance_direction": "softly coaxing",
+    "text": "Open it. Everything you’ve forgotten is inside.",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/offer.wav"
+  },
+  {
+    "id": "warning",
+    "character": "player",
+    "performance_direction": "under breath",
+    "text": "Don’t accept anything he offers you.",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/warning.wav"
+  },
+  {
+    "id": "accept",
+    "character": "player",
+    "performance_direction": "confused",
+    "text": "My car key? I left it in the ignition.",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/accept.wav"
+  },
+  {
+    "id": "memory",
+    "character": "player",
+    "performance_direction": "relieved, then alarmed",
+    "text": "I remember driving home. I remember… driving past this stall.",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/memory.wav"
+  },
+  {
+    "id": "refuse",
+    "character": "player",
+    "performance_direction": "firm",
+    "text": "Keep it.",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/refuse.wav"
+  },
+  {
+    "id": "response",
+    "character": "man-in-red",
+    "performance_direction": "amused",
+    "text": "That’s a first.",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/response.wav"
+  },
+  {
+    "id": "lie",
+    "character": "man-in-red",
+    "performance_direction": "matter of fact",
+    "text": "His daughter came home that night. She’s upstairs with him now.",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/lie.wav"
+  },
+  {
+    "id": "photo",
+    "character": "player",
+    "performance_direction": "challenging",
+    "text": "Then why did the Bellkeeper say she never came home?",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/photo.wav"
+  },
+  {
+    "id": "letter",
+    "character": "player",
+    "performance_direction": "shaken",
+    "text": "I wrote myself a letter. She disappeared in the storm.",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/letter.wav"
+  },
+  {
+    "id": "doubt",
+    "character": "player",
+    "performance_direction": "suspicious",
+    "text": "If she’s home, why is it still Christmas Eve?",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/doubt.wav"
+  },
+  {
+    "id": "answer",
+    "character": "man-in-red",
+    "performance_direction": "cold, drop the smile",
+    "text": "You really think this is your first Christmas here?",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/answer.wav"
+  },
+  {
+    "id": "call",
+    "character": "man-in-red",
+    "performance_direction": "close, reassuring",
+    "text": "This way. Follow the light.",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/call.wav"
+  },
+  {
+    "id": "back",
+    "character": "man-in-red",
+    "performance_direction": "whisper",
+    "text": "Back so soon?",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/back.wav"
+  },
+  {
+    "id": "prints",
+    "character": "player",
+    "performance_direction": "realization",
+    "text": "These are my boots. I’ve found the way out before.",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/prints.wav"
+  },
+  {
+    "id": "tower",
+    "character": "man-in-red",
+    "performance_direction": "distant, resigned",
+    "text": "Go on, then. Ask him what happened.",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/tower.wav"
+  },
+  {
+    "id": "end",
+    "character": "player",
+    "performance_direction": "determined",
+    "text": "I need to reach the clockmaker.",
+    "target_file": "/audio/dialogue/en-IN/chapter-06/end.wav"
+  }
+]

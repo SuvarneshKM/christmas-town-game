@@ -395,4 +395,14 @@ export const ITEMS: Record<string, InventoryItem> = {
     symbol: "letter",
     hidden: true,
   },
+  clockmaker_photograph: {
+    id: "clockmaker_photograph",
+    name: "Photograph of the Clockmaker's Daughter",
+    description:
+      "A faded photograph on the church altar showing the girl in the red coat—the clockmaker's daughter who vanished in the storm.",
+    kind: "evidence",
+    foundIn: "church",
+    symbol: "camera",
+    hidden: true,
+  },
 };

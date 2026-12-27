@@ -61,15 +61,20 @@ interface GameStoreState {
   playerName: string;
   chapterTwoCompleted: boolean;
   chapterThreeCompleted: boolean;
+  chapterFourCompleted: boolean;
+  chapterFiveCompleted: boolean;
 
   setHasHydrated: (hydrated: boolean) => void;
   startNewGame: () => void;
   choose: (choiceId: string) => void;
   recordEvidence: (evidenceId: string) => void;
   recordItem: (itemId: string) => void;
+  setStoryFlag: (key: string, value: boolean | string | number) => void;
   setPlayerName: (name: string) => void;
   setChapterTwoCompleted: (done: boolean) => void;
   setChapterThreeCompleted: (done: boolean) => void;
+  setChapterFourCompleted: (done: boolean) => void;
+  setChapterFiveCompleted: (done: boolean) => void;
   devJumpToNode: (nodeId: string) => void;
   clearSavedGame: () => void;
   toggleMute: () => void;
@@ -101,6 +106,8 @@ export const useGameStore = create<GameStoreState>()(
       playerName: "",
       chapterTwoCompleted: false,
       chapterThreeCompleted: false,
+      chapterFourCompleted: false,
+      chapterFiveCompleted: false,
 
       setHasHydrated: (hydrated) => set({ hasHydrated: hydrated }),
 
@@ -114,6 +121,8 @@ export const useGameStore = create<GameStoreState>()(
           drawerTab: null,
           chapterTwoCompleted: false,
           chapterThreeCompleted: false,
+          chapterFourCompleted: false,
+          chapterFiveCompleted: false,
         });
       },
 
@@ -147,18 +156,34 @@ export const useGameStore = create<GameStoreState>()(
         });
       },
 
+      setStoryFlag: (key, value) => {
+        const current = get().engine;
+        const now = Date.now();
+        set({
+          engine: {
+            ...current,
+            flags: { ...current.flags, [key]: value },
+            updatedAt: now,
+          },
+          hasActiveSave: true,
+          lastSavedAt: now,
+        });
+      },
+
       setPlayerName: (name) => set({ playerName: name.trim().slice(0, 24) }),
 
       setChapterTwoCompleted: (done) => set({ chapterTwoCompleted: done }),
       setChapterThreeCompleted: (done) => set({ chapterThreeCompleted: done }),
+      setChapterFourCompleted: (done) => set({ chapterFourCompleted: done }),
+      setChapterFiveCompleted: (done) => set({ chapterFiveCompleted: done }),
 
       devJumpToNode: (nodeId) => {
         const target = STORY_MANIFEST.nodes[nodeId];
         if (!target) return;
         const current = get().engine;
         const now = Date.now();
-        // When jumping directly to Chapter 2, initialize Chapter 1 completion flags so it plays cleanly
-        const ch2PrereqFlags =
+        // Initialize prerequisite flags/items when jumping directly to a chapter
+        const chPrereqFlags =
           target.id === "square_hub"
             ? {
                 ...current.flags,
@@ -172,20 +197,44 @@ export const useGameStore = create<GameStoreState>()(
                   chapter_1_complete: true,
                   chapter_3_complete: true,
                 }
-              : current.flags;
-        const nextInventory =
-          target.id === "post_office_entry" &&
-          !current.inventory.includes("brass_key")
-            ? [...current.inventory, "brass_key"]
-            : current.inventory;
+              : target.id === "church_entry"
+                ? {
+                    ...current.flags,
+                    heard_frequency: true,
+                    chapter_1_complete: true,
+                    chapter_3_complete: true,
+                    chapter_4_complete: true,
+                  }
+                : current.flags;
+        const nextInventory = [...current.inventory];
+        if (
+          (target.id === "post_office_entry" || target.id === "church_entry") &&
+          !nextInventory.includes("brass_key")
+        ) {
+          nextInventory.push("brass_key");
+        }
+        if (
+          target.id === "church_entry" &&
+          !nextInventory.includes("forgotten_letter_item")
+        ) {
+          nextInventory.push("forgotten_letter_item");
+        }
+        const nextEvidence = [...current.evidence];
+        if (
+          target.id === "church_entry" &&
+          !nextEvidence.includes("forgotten_letter_evidence")
+        ) {
+          nextEvidence.push("forgotten_letter_evidence");
+        }
         set({
           engine: {
             ...current,
             currentNodeId: target.id,
             currentSceneId: target.sceneId,
             inventory: nextInventory,
+            evidence: nextEvidence,
             bellCount: target.id === "square_hub" ? Math.max(1, current.bellCount) : current.bellCount,
-            flags: ch2PrereqFlags,
+            flags: chPrereqFlags,
             endingId: target.isEnding ? (target.endingId ?? target.id) : null,
             visitedNodeIds: current.visitedNodeIds.includes(target.id)
               ? current.visitedNodeIds
@@ -288,6 +337,8 @@ export const useGameStore = create<GameStoreState>()(
         playerName: state.playerName,
         chapterTwoCompleted: state.chapterTwoCompleted,
         chapterThreeCompleted: state.chapterThreeCompleted,
+        chapterFourCompleted: state.chapterFourCompleted,
+        chapterFiveCompleted: state.chapterFiveCompleted,
       }),
       merge: (persisted, current) => {
         const data = (persisted ?? {}) as Partial<GameStoreState>;

@@ -39,11 +39,16 @@ import {
   type ChapterFourView,
 } from "@/lib/audio/chapterFourCues";
 import {
+  CHAPTER_FIVE_AUDIO_LIST,
+  type ChapterFiveView,
+} from "@/lib/audio/chapterFiveCues";
+import {
   ChapterTwoScene,
   type ChapterTwoTelemetry,
 } from "./ChapterTwoScene";
 import { ChapterThreeScene } from "./ChapterThreeScene";
 import { ChapterFourScene } from "./ChapterFourScene";
+import { ChapterFiveScene } from "./ChapterFiveScene";
 import { useGameStore } from "@/store/gameStore";
 
 export function DevToolsClient({
@@ -65,6 +70,8 @@ export function DevToolsClient({
   const [ch3Caption, setCh3Caption] = useState("");
   const [ch4PreviewView, setCh4PreviewView] = useState<ChapterFourView | null>(null);
   const [ch4Caption, setCh4Caption] = useState("");
+  const [ch5PreviewView, setCh5PreviewView] = useState<ChapterFiveView | null>(null);
+  const [ch5Caption, setCh5Caption] = useState("");
   const ch2ReplayConvRef = useRef<(() => void) | null>(null);
   const ch3ReplayConvRef = useRef<(() => void) | null>(null);
   const previewControllerRef = useRef<OpeningAudioController | null>(null);
@@ -190,6 +197,43 @@ export function DevToolsClient({
               className="rounded-lg border border-amber-700/70 bg-amber-950/40 px-3 py-2 text-amber-100 hover:border-amber-400"
             >
               Start Ch 2
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                stopPreview();
+                const ch5 = STORY_MANIFEST.nodes.church_entry;
+                setSimState((prev) => ({
+                  ...prev,
+                  currentNodeId: ch5.id,
+                  currentSceneId: ch5.sceneId,
+                  inventory: Array.from(
+                    new Set([
+                      ...prev.inventory,
+                      "brass_key",
+                      "forgotten_letter_item",
+                    ]),
+                  ),
+                  evidence: Array.from(
+                    new Set([
+                      ...prev.evidence,
+                      "forgotten_letter_evidence",
+                    ]),
+                  ),
+                  flags: {
+                    ...prev.flags,
+                    heard_frequency: true,
+                    chapter_1_complete: true,
+                    chapter_3_complete: true,
+                    chapter_4_complete: true,
+                  },
+                  endingId: null,
+                }));
+                setCh5PreviewView("exterior");
+              }}
+              className="rounded-lg border border-sky-700/70 bg-sky-950/40 px-3 py-2 text-sky-100 hover:border-sky-400"
+            >
+              Start Ch 5
             </button>
             <button
               type="button"
@@ -842,6 +886,105 @@ export function DevToolsClient({
                       className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-[11px] transition ${
                         active
                           ? "border-amber-500 bg-amber-950/35 text-amber-100"
+                          : "border-zinc-800 bg-zinc-900/60 text-zinc-200 hover:border-zinc-600"
+                      }`}
+                    >
+                      <span className="truncate">{item.label}</span>
+                      <span className="ml-2 shrink-0 font-mono text-[9px] uppercase text-zinc-500">
+                        {active ? "Playing" : item.category}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Chapter 5 — The Bellkeeper Direct Preview */}
+            <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3">
+              <p className="text-[11px] uppercase tracking-wider text-sky-300">
+                Chapter 5 — The Bellkeeper Preview (auto-equips Ch 4 letter)
+              </p>
+
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { id: "exterior", label: "Exterior" },
+                    { id: "entrance", label: "Door" },
+                    { id: "interior", label: "Nave" },
+                    { id: "bell_rope", label: "Bell Rope" },
+                    { id: "bellkeeper_facing", label: "Bellkeeper" },
+                    { id: "altar", label: "Altar" },
+                    { id: "photograph", label: "Photo" },
+                    { id: "stairs", label: "Stairs" },
+                    { id: "mechanism", label: "Gear Puzzle" },
+                    { id: "tower_interior", label: "Tower" },
+                    { id: "exit", label: "Exit" },
+                  ] as const
+                ).map((target) => (
+                  <button
+                    key={target.id}
+                    type="button"
+                    onClick={() => {
+                      stopPreview();
+                      setCh5Caption("");
+                      setCh5PreviewView(target.id);
+                    }}
+                    className={`rounded-md border px-2.5 py-1 text-[11px] transition ${
+                      ch5PreviewView === target.id
+                        ? "border-sky-500 bg-sky-950/40 text-sky-100"
+                        : "border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-sky-500/70"
+                    }`}
+                  >
+                    {target.label}
+                  </button>
+                ))}
+                {ch5PreviewView && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCh5PreviewView(null);
+                      setCh5Caption("");
+                    }}
+                    className="rounded-md border border-red-900/70 bg-red-950/40 px-2.5 py-1 text-[11px] text-red-200"
+                  >
+                    Close
+                  </button>
+                )}
+              </div>
+
+              {ch5PreviewView && (
+                <div className="relative h-80 w-full overflow-hidden rounded-lg border border-zinc-800 bg-black">
+                  <ChapterFiveScene
+                    key={ch5PreviewView}
+                    active
+                    initialView={ch5PreviewView}
+                    mixer={{ ...mixer, master: ch2Volume }}
+                    audioMuted={false}
+                    onDiscoverEvidence={recordEvidence}
+                    onCaption={(speaker, text) =>
+                      setCh5Caption(text ? `${speaker}: ${text}` : "")
+                    }
+                    onObjectiveChange={() => {}}
+                  />
+                  {ch5Caption && (
+                    <div className="pointer-events-none absolute inset-x-3 bottom-2 z-30 rounded bg-black/80 px-2.5 py-1 text-center text-[11px] text-zinc-100">
+                      {ch5Caption}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                {CHAPTER_FIVE_AUDIO_LIST.map((item) => {
+                  const active = previewingId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => (active ? stopPreview() : playPreview(item))}
+                      className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-[11px] transition ${
+                        active
+                          ? "border-sky-500 bg-sky-950/35 text-sky-100"
                           : "border-zinc-800 bg-zinc-900/60 text-zinc-200 hover:border-zinc-600"
                       }`}
                     >

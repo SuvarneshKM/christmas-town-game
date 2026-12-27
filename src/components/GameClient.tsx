@@ -30,6 +30,7 @@ import { OpeningCarScene } from "./OpeningCarScene";
 import { ChapterTwoScene } from "./ChapterTwoScene";
 import { ChapterThreeScene } from "./ChapterThreeScene";
 import { ChapterFourScene } from "./ChapterFourScene";
+import { ChapterFiveScene } from "./ChapterFiveScene";
 import { SceneStage } from "./SceneStage";
 import { DevToolbar } from "./DevToolbar";
 
@@ -57,8 +58,11 @@ export function GameClient() {
   const choose = useGameStore((s) => s.choose);
   const recordEvidence = useGameStore((s) => s.recordEvidence);
   const recordItem = useGameStore((s) => s.recordItem);
+  const setStoryFlag = useGameStore((s) => s.setStoryFlag);
   const setChapterTwoCompleted = useGameStore((s) => s.setChapterTwoCompleted);
   const setChapterThreeCompleted = useGameStore((s) => s.setChapterThreeCompleted);
+  const setChapterFourCompleted = useGameStore((s) => s.setChapterFourCompleted);
+  const setChapterFiveCompleted = useGameStore((s) => s.setChapterFiveCompleted);
   const devJumpToNode = useGameStore((s) => s.devJumpToNode);
   const clearSavedGame = useGameStore((s) => s.clearSavedGame);
   const startNewGame = useGameStore((s) => s.startNewGame);
@@ -174,12 +178,13 @@ export function GameClient() {
 
   useEffect(() => {
     if (!sessionEntered || !hasHydrated) return;
-    // Chapters 1–4 drive their own real MP3 ambience layers
+    // Chapters 1–5 drive their own real MP3 ambience layers
     if (
       currentNode.id === "arrival_gate" ||
       currentNode.id === "square_hub" ||
       currentNode.id === "toy_shop_entry" ||
-      currentNode.id === "post_office_entry"
+      currentNode.id === "post_office_entry" ||
+      currentNode.id === "church_entry"
     ) {
       return;
     }
@@ -194,12 +199,13 @@ export function GameClient() {
   // Automatic spoken dialogue / audio playback synced with subtle caption
   useEffect(() => {
     if (!sessionEntered || !hasHydrated || !activeLine) return;
-    // Chapters 1–4 manage their own audio playback sequences
+    // Chapters 1–5 manage their own audio playback sequences
     if (
       currentNode.id === "arrival_gate" ||
       currentNode.id === "square_hub" ||
       currentNode.id === "toy_shop_entry" ||
-      currentNode.id === "post_office_entry"
+      currentNode.id === "post_office_entry" ||
+      currentNode.id === "church_entry"
     ) {
       return;
     }
@@ -330,7 +336,8 @@ export function GameClient() {
     currentNode.id === "arrival_gate" ||
     currentNode.id === "square_hub" ||
     currentNode.id === "toy_shop_entry" ||
-    currentNode.id === "post_office_entry"
+    currentNode.id === "post_office_entry" ||
+    currentNode.id === "church_entry"
       ? overrideCaption && overrideCaption.text
         ? overrideCaption
         : null
@@ -347,7 +354,8 @@ export function GameClient() {
     (currentNode.id === "arrival_gate" ||
       currentNode.id === "square_hub" ||
       currentNode.id === "toy_shop_entry" ||
-      currentNode.id === "post_office_entry") &&
+      currentNode.id === "post_office_entry" ||
+      currentNode.id === "church_entry") &&
     openingObjective
       ? openingObjective
       : objective.headline;
@@ -509,6 +517,36 @@ export function GameClient() {
             onObjectiveChange={setOpeningObjective}
             onReplayReady={(fn) => {
               chapterTwoReplayRef.current = fn;
+            }}
+            onChapterComplete={() => {
+              setChapterFourCompleted(true);
+              setStoryFlag("chapter_4_complete", true);
+              setOverrideCaption(null);
+              setOpeningObjective("Enter the church");
+              devJumpToNode("church_entry");
+              setSceneResetKey((k) => k + 1);
+            }}
+          />
+        ) : currentNode.id === "church_entry" ? (
+          <ChapterFiveScene
+            key={`ch5-${sceneResetKey}`}
+            active={sessionEntered}
+            mixer={mixer}
+            audioMuted={audioMuted}
+            onDiscoverEvidence={recordEvidence}
+            onSetFlag={setStoryFlag}
+            onCaption={(speaker, text, accent) =>
+              setOverrideCaption(text ? { speaker, text, accent } : null)
+            }
+            onObjectiveChange={setOpeningObjective}
+            onReplayReady={(fn) => {
+              chapterTwoReplayRef.current = fn;
+            }}
+            onChapterComplete={() => {
+              setChapterFiveCompleted(true);
+              setStoryFlag("chapter05Complete", true);
+              setOverrideCaption(null);
+              setOpeningObjective("Find the man in red");
             }}
           />
         ) : (

@@ -1,0 +1,180 @@
+{
+  "arrival": {
+    "background": "market-entrance",
+    "oneShot": null,
+    "lines": [],
+    "actions": {
+      "Enter the market": "lights"
+    }
+  },
+  "lights": {
+    "background": "market-lights-on",
+    "oneShot": "electric-light-flicker",
+    "lines": [
+      "arrival"
+    ],
+    "actions": {
+      "Look down the aisle": "steps"
+    }
+  },
+  "steps": {
+    "background": "red-man-distant",
+    "oneShot": "distant-footsteps",
+    "lines": [
+      "steps"
+    ],
+    "actions": {
+      "Approach the stranger": "talk"
+    }
+  },
+  "talk": {
+    "background": "red-man-facing",
+    "oneShot": null,
+    "lines": [
+      "welcome",
+      "question",
+      "wish"
+    ],
+    "actions": {
+      "Look at his hands": "offer"
+    }
+  },
+  "offer": {
+    "background": "gift-offered",
+    "oneShot": "gift-place",
+    "lines": [
+      "offer",
+      "warning"
+    ],
+    "actions": {
+      "Open the gift": "open",
+      "Refuse the gift": "refuse"
+    }
+  },
+  "open": {
+    "background": "gift-opened",
+    "oneShot": "gift-unwrap",
+    "lines": [
+      "accept"
+    ],
+    "actions": {
+      "Touch the key": "memory"
+    }
+  },
+  "memory": {
+    "background": "gift-opened",
+    "oneShot": "memory-distortion",
+    "lines": [
+      "memory"
+    ],
+    "actions": {
+      "Let go": "claim"
+    }
+  },
+  "refuse": {
+    "background": "red-man-facing",
+    "oneShot": null,
+    "lines": [
+      "refuse",
+      "response"
+    ],
+    "actions": {
+      "Question him": "claim"
+    }
+  },
+  "claim": {
+    "background": "red-man-facing",
+    "oneShot": null,
+    "lines": [
+      "lie"
+    ],
+    "actions": {
+      "Show the photograph": "photo",
+      "Read the letter": "letter",
+      "Challenge his story": "doubt"
+    }
+  },
+  "photo": {
+    "background": "red-man-facing",
+    "oneShot": null,
+    "lines": [
+      "photo",
+      "answer"
+    ],
+    "actions": {
+      "Step away": "fork"
+    }
+  },
+  "letter": {
+    "background": "red-man-facing",
+    "oneShot": null,
+    "lines": [
+      "letter",
+      "answer"
+    ],
+    "actions": {
+      "Step away": "fork"
+    }
+  },
+  "doubt": {
+    "background": "red-man-facing",
+    "oneShot": null,
+    "lines": [
+      "doubt",
+      "answer"
+    ],
+    "actions": {
+      "Step away": "fork"
+    }
+  },
+  "fork": {
+    "background": "market-blackout",
+    "oneShot": "lights-power-off",
+    "lines": [
+      "call"
+    ],
+    "actions": {
+      "Follow the light": "trap",
+      "Inspect the snow": "prints"
+    }
+  },
+  "trap": {
+    "background": "false-path",
+    "oneShot": "wood-stall-creak",
+    "lines": [
+      "back"
+    ],
+    "actions": {
+      "Look down at your feet": "prints"
+    }
+  },
+  "prints": {
+    "background": "snow-footprints",
+    "oneShot": null,
+    "lines": [
+      "prints"
+    ],
+    "actions": {
+      "Follow the prints": "run"
+    }
+  },
+  "run": {
+    "background": "snow-footprints",
+    "oneShot": "snow-running",
+    "lines": [],
+    "actions": {
+      "Look up": "tower"
+    }
+  },
+  "tower": {
+    "background": "clock-tower-reveal",
+    "oneShot": "distant-clock-bell",
+    "lines": [
+      "tower",
+      "end"
+    ],
+    "actions": {
+      "Go to the clock tower": "chapter-07"
+    }
+  }
+}

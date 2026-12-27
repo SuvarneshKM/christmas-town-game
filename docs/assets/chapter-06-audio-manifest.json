@@ -1,0 +1,72 @@
+[
+  {
+    "path": "/audio/ambience/market-ambience.mp3",
+    "duration_seconds": 32.0,
+    "loop": true,
+    "suggested_volume": 0.26,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/electric-light-flicker.mp3",
+    "duration_seconds": 1.8,
+    "loop": false,
+    "suggested_volume": 0.41,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/lights-power-off.mp3",
+    "duration_seconds": 1.8,
+    "loop": false,
+    "suggested_volume": 0.41,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/distant-footsteps.mp3",
+    "duration_seconds": 3.2,
+    "loop": false,
+    "suggested_volume": 0.35,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/snow-running.mp3",
+    "duration_seconds": 2.76,
+    "loop": false,
+    "suggested_volume": 0.51,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/gift-place.mp3",
+    "duration_seconds": 1.0,
+    "loop": false,
+    "suggested_volume": 0.48,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/gift-unwrap.mp3",
+    "duration_seconds": 2.6,
+    "loop": false,
+    "suggested_volume": 0.47,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/memory-distortion.mp3",
+    "duration_seconds": 3.6,
+    "loop": false,
+    "suggested_volume": 0.31,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/wood-stall-creak.mp3",
+    "duration_seconds": 2.2,
+    "loop": false,
+    "suggested_volume": 0.27,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/distant-clock-bell.mp3",
+    "duration_seconds": 8.0,
+    "loop": false,
+    "suggested_volume": 0.39,
+    "source": "Original procedural synthesis, no external samples"
+  }
+]
