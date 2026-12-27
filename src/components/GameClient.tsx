@@ -31,6 +31,7 @@ import { ChapterTwoScene } from "./ChapterTwoScene";
 import { ChapterThreeScene } from "./ChapterThreeScene";
 import { ChapterFourScene } from "./ChapterFourScene";
 import { ChapterFiveScene } from "./ChapterFiveScene";
+import { ChapterSixScene } from "./ChapterSixScene";
 import { SceneStage } from "./SceneStage";
 import { DevToolbar } from "./DevToolbar";
 
@@ -59,10 +60,12 @@ export function GameClient() {
   const recordEvidence = useGameStore((s) => s.recordEvidence);
   const recordItem = useGameStore((s) => s.recordItem);
   const setStoryFlag = useGameStore((s) => s.setStoryFlag);
+  const addDreadOnce = useGameStore((s) => s.addDreadOnce);
   const setChapterTwoCompleted = useGameStore((s) => s.setChapterTwoCompleted);
   const setChapterThreeCompleted = useGameStore((s) => s.setChapterThreeCompleted);
   const setChapterFourCompleted = useGameStore((s) => s.setChapterFourCompleted);
   const setChapterFiveCompleted = useGameStore((s) => s.setChapterFiveCompleted);
+  const setChapterSixCompleted = useGameStore((s) => s.setChapterSixCompleted);
   const devJumpToNode = useGameStore((s) => s.devJumpToNode);
   const clearSavedGame = useGameStore((s) => s.clearSavedGame);
   const startNewGame = useGameStore((s) => s.startNewGame);
@@ -178,13 +181,14 @@ export function GameClient() {
 
   useEffect(() => {
     if (!sessionEntered || !hasHydrated) return;
-    // Chapters 1–5 drive their own real MP3 ambience layers
+    // Chapters 1–6 drive their own real MP3 ambience layers
     if (
       currentNode.id === "arrival_gate" ||
       currentNode.id === "square_hub" ||
       currentNode.id === "toy_shop_entry" ||
       currentNode.id === "post_office_entry" ||
-      currentNode.id === "church_entry"
+      currentNode.id === "church_entry" ||
+      currentNode.id === "santas_house_entry"
     ) {
       return;
     }
@@ -199,13 +203,14 @@ export function GameClient() {
   // Automatic spoken dialogue / audio playback synced with subtle caption
   useEffect(() => {
     if (!sessionEntered || !hasHydrated || !activeLine) return;
-    // Chapters 1–5 manage their own audio playback sequences
+    // Chapters 1–6 manage their own audio playback sequences
     if (
       currentNode.id === "arrival_gate" ||
       currentNode.id === "square_hub" ||
       currentNode.id === "toy_shop_entry" ||
       currentNode.id === "post_office_entry" ||
-      currentNode.id === "church_entry"
+      currentNode.id === "church_entry" ||
+      currentNode.id === "santas_house_entry"
     ) {
       return;
     }
@@ -337,7 +342,8 @@ export function GameClient() {
     currentNode.id === "square_hub" ||
     currentNode.id === "toy_shop_entry" ||
     currentNode.id === "post_office_entry" ||
-    currentNode.id === "church_entry"
+    currentNode.id === "church_entry" ||
+    currentNode.id === "santas_house_entry"
       ? overrideCaption && overrideCaption.text
         ? overrideCaption
         : null
@@ -355,7 +361,8 @@ export function GameClient() {
       currentNode.id === "square_hub" ||
       currentNode.id === "toy_shop_entry" ||
       currentNode.id === "post_office_entry" ||
-      currentNode.id === "church_entry") &&
+      currentNode.id === "church_entry" ||
+      currentNode.id === "santas_house_entry") &&
     openingObjective
       ? openingObjective
       : objective.headline;
@@ -546,7 +553,36 @@ export function GameClient() {
               setChapterFiveCompleted(true);
               setStoryFlag("chapter05Complete", true);
               setOverrideCaption(null);
-              setOpeningObjective("Find the man in red");
+              setOpeningObjective("Explore the abandoned market");
+              devJumpToNode("santas_house_entry");
+              setSceneResetKey((k) => k + 1);
+            }}
+          />
+        ) : currentNode.id === "santas_house_entry" ? (
+          <ChapterSixScene
+            key={`ch6-${sceneResetKey}`}
+            active={sessionEntered}
+            mixer={mixer}
+            audioMuted={audioMuted}
+            hasLetter={
+              engine.inventory.includes("forgotten_letter_item") ||
+              engine.evidence.includes("forgotten_letter_evidence")
+            }
+            hasPhotograph={engine.evidence.includes("clockmaker_photograph")}
+            onSetFlag={setStoryFlag}
+            onAddDreadOnce={addDreadOnce}
+            onCaption={(speaker, text, accent) =>
+              setOverrideCaption(text ? { speaker, text, accent } : null)
+            }
+            onObjectiveChange={setOpeningObjective}
+            onReplayReady={(fn) => {
+              chapterTwoReplayRef.current = fn;
+            }}
+            onChapterComplete={() => {
+              setChapterSixCompleted(true);
+              setStoryFlag("chapter06Complete", true);
+              setOverrideCaption(null);
+              setOpeningObjective("Reach the clockmaker");
             }}
           />
         ) : (

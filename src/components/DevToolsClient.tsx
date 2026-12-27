@@ -43,12 +43,17 @@ import {
   type ChapterFiveView,
 } from "@/lib/audio/chapterFiveCues";
 import {
+  CHAPTER_SIX_AUDIO_LIST,
+  type ChapterSixView,
+} from "@/lib/audio/chapterSixCues";
+import {
   ChapterTwoScene,
   type ChapterTwoTelemetry,
 } from "./ChapterTwoScene";
 import { ChapterThreeScene } from "./ChapterThreeScene";
 import { ChapterFourScene } from "./ChapterFourScene";
 import { ChapterFiveScene } from "./ChapterFiveScene";
+import { ChapterSixScene } from "./ChapterSixScene";
 import { useGameStore } from "@/store/gameStore";
 
 export function DevToolsClient({
@@ -72,6 +77,9 @@ export function DevToolsClient({
   const [ch4Caption, setCh4Caption] = useState("");
   const [ch5PreviewView, setCh5PreviewView] = useState<ChapterFiveView | null>(null);
   const [ch5Caption, setCh5Caption] = useState("");
+  const [ch6PreviewView, setCh6PreviewView] = useState<ChapterSixView | null>(null);
+  const [ch6Caption, setCh6Caption] = useState("");
+  const [ch6Muted, setCh6Muted] = useState(false);
   const ch2ReplayConvRef = useRef<(() => void) | null>(null);
   const ch3ReplayConvRef = useRef<(() => void) | null>(null);
   const previewControllerRef = useRef<OpeningAudioController | null>(null);
@@ -234,6 +242,45 @@ export function DevToolsClient({
               className="rounded-lg border border-sky-700/70 bg-sky-950/40 px-3 py-2 text-sky-100 hover:border-sky-400"
             >
               Start Ch 5
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                stopPreview();
+                const ch6 = STORY_MANIFEST.nodes.santas_house_entry;
+                setSimState((prev) => ({
+                  ...prev,
+                  currentNodeId: ch6.id,
+                  currentSceneId: ch6.sceneId,
+                  inventory: Array.from(
+                    new Set([
+                      ...prev.inventory,
+                      "brass_key",
+                      "forgotten_letter_item",
+                    ]),
+                  ),
+                  evidence: Array.from(
+                    new Set([
+                      ...prev.evidence,
+                      "forgotten_letter_evidence",
+                      "clockmaker_photograph",
+                    ]),
+                  ),
+                  flags: {
+                    ...prev.flags,
+                    heard_frequency: true,
+                    chapter_1_complete: true,
+                    chapter_3_complete: true,
+                    chapter_4_complete: true,
+                    chapter05Complete: true,
+                  },
+                  endingId: null,
+                }));
+                setCh6PreviewView("arrival");
+              }}
+              className="rounded-lg border border-red-700/70 bg-red-950/40 px-3 py-2 text-red-100 hover:border-red-400"
+            >
+              Start Ch 6
             </button>
             <button
               type="button"
@@ -985,6 +1032,137 @@ export function DevToolsClient({
                       className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-[11px] transition ${
                         active
                           ? "border-sky-500 bg-sky-950/35 text-sky-100"
+                          : "border-zinc-800 bg-zinc-900/60 text-zinc-200 hover:border-zinc-600"
+                      }`}
+                    >
+                      <span className="truncate">{item.label}</span>
+                      <span className="ml-2 shrink-0 font-mono text-[9px] uppercase text-zinc-500">
+                        {active ? "Playing" : item.category}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Chapter 6 — The Man in Red Direct Preview */}
+            <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] uppercase tracking-wider text-red-300">
+                  Chapter 6 — The Man in Red Preview (letter + photo equipped)
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setCh6Muted((m) => !m)}
+                  className={`rounded border px-2 py-0.5 text-[10px] ${
+                    ch6Muted
+                      ? "border-red-600 bg-red-950/50 text-red-200"
+                      : "border-zinc-700 bg-zinc-900 text-zinc-300"
+                  }`}
+                >
+                  {ch6Muted ? "Muted" : "Audio On"}
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { id: "arrival", label: "Entrance" },
+                    { id: "lights", label: "Lights On" },
+                    { id: "steps", label: "Distant Red Man" },
+                    { id: "talk", label: "Confront" },
+                    { id: "offer", label: "Gift Choice" },
+                    { id: "open", label: "Opened Gift" },
+                    { id: "memory", label: "False Memory" },
+                    { id: "claim", label: "Evidence Branch" },
+                    { id: "fork", label: "Blackout Fork" },
+                    { id: "trap", label: "False Path" },
+                    { id: "prints", label: "Footprints" },
+                    { id: "tower", label: "Clock Tower" },
+                  ] as const
+                ).map((target) => (
+                  <button
+                    key={target.id}
+                    type="button"
+                    onClick={() => {
+                      stopPreview();
+                      setCh6Caption("");
+                      setCh6PreviewView(target.id);
+                    }}
+                    className={`rounded-md border px-2.5 py-1 text-[11px] transition ${
+                      ch6PreviewView === target.id
+                        ? "border-red-500 bg-red-950/40 text-red-100"
+                        : "border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-red-500/70"
+                    }`}
+                  >
+                    {target.label}
+                  </button>
+                ))}
+                {ch6PreviewView && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCh6PreviewView(null);
+                      setCh6Caption("");
+                    }}
+                    className="rounded-md border border-red-900/70 bg-red-950/40 px-2.5 py-1 text-[11px] text-red-200"
+                  >
+                    Close
+                  </button>
+                )}
+              </div>
+
+              {ch6PreviewView && (
+                <div className="relative h-80 w-full overflow-hidden rounded-lg border border-zinc-800 bg-black">
+                  <ChapterSixScene
+                    key={ch6PreviewView}
+                    active
+                    initialView={ch6PreviewView}
+                    hasLetter
+                    hasPhotograph
+                    mixer={{ ...mixer, master: ch2Volume }}
+                    audioMuted={ch6Muted}
+                    onSetFlag={(k, v) =>
+                      setSimState((prev) => ({
+                        ...prev,
+                        flags: { ...prev.flags, [k]: v },
+                      }))
+                    }
+                    onAddDreadOnce={(flagKey, delta) =>
+                      setSimState((prev) =>
+                        prev.flags[flagKey]
+                          ? prev
+                          : {
+                              ...prev,
+                              dread: Math.min(100, prev.dread + delta),
+                              flags: { ...prev.flags, [flagKey]: true },
+                            },
+                      )
+                    }
+                    onCaption={(speaker, text) =>
+                      setCh6Caption(text ? `${speaker}: ${text}` : "")
+                    }
+                    onObjectiveChange={() => {}}
+                  />
+                  {ch6Caption && (
+                    <div className="pointer-events-none absolute inset-x-3 bottom-2 z-30 rounded bg-black/80 px-2.5 py-1 text-center text-[11px] text-zinc-100">
+                      {ch6Caption}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                {CHAPTER_SIX_AUDIO_LIST.map((item) => {
+                  const active = previewingId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => (active ? stopPreview() : playPreview(item))}
+                      className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-[11px] transition ${
+                        active
+                          ? "border-red-500 bg-red-950/35 text-red-100"
                           : "border-zinc-800 bg-zinc-900/60 text-zinc-200 hover:border-zinc-600"
                       }`}
                     >

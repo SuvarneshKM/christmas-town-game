@@ -63,6 +63,7 @@ interface GameStoreState {
   chapterThreeCompleted: boolean;
   chapterFourCompleted: boolean;
   chapterFiveCompleted: boolean;
+  chapterSixCompleted: boolean;
 
   setHasHydrated: (hydrated: boolean) => void;
   startNewGame: () => void;
@@ -70,11 +71,13 @@ interface GameStoreState {
   recordEvidence: (evidenceId: string) => void;
   recordItem: (itemId: string) => void;
   setStoryFlag: (key: string, value: boolean | string | number) => void;
+  addDreadOnce: (flagKey: string, delta: number) => void;
   setPlayerName: (name: string) => void;
   setChapterTwoCompleted: (done: boolean) => void;
   setChapterThreeCompleted: (done: boolean) => void;
   setChapterFourCompleted: (done: boolean) => void;
   setChapterFiveCompleted: (done: boolean) => void;
+  setChapterSixCompleted: (done: boolean) => void;
   devJumpToNode: (nodeId: string) => void;
   clearSavedGame: () => void;
   toggleMute: () => void;
@@ -108,6 +111,7 @@ export const useGameStore = create<GameStoreState>()(
       chapterThreeCompleted: false,
       chapterFourCompleted: false,
       chapterFiveCompleted: false,
+      chapterSixCompleted: false,
 
       setHasHydrated: (hydrated) => set({ hasHydrated: hydrated }),
 
@@ -123,6 +127,7 @@ export const useGameStore = create<GameStoreState>()(
           chapterThreeCompleted: false,
           chapterFourCompleted: false,
           chapterFiveCompleted: false,
+          chapterSixCompleted: false,
         });
       },
 
@@ -170,12 +175,30 @@ export const useGameStore = create<GameStoreState>()(
         });
       },
 
+      addDreadOnce: (flagKey, delta) => {
+        const current = get().engine;
+        if (current.flags[flagKey]) return;
+        const now = Date.now();
+        const nextDread = Math.max(0, Math.min(100, current.dread + delta));
+        set({
+          engine: {
+            ...current,
+            dread: nextDread,
+            flags: { ...current.flags, [flagKey]: true },
+            updatedAt: now,
+          },
+          hasActiveSave: true,
+          lastSavedAt: now,
+        });
+      },
+
       setPlayerName: (name) => set({ playerName: name.trim().slice(0, 24) }),
 
       setChapterTwoCompleted: (done) => set({ chapterTwoCompleted: done }),
       setChapterThreeCompleted: (done) => set({ chapterThreeCompleted: done }),
       setChapterFourCompleted: (done) => set({ chapterFourCompleted: done }),
       setChapterFiveCompleted: (done) => set({ chapterFiveCompleted: done }),
+      setChapterSixCompleted: (done) => set({ chapterSixCompleted: done }),
 
       devJumpToNode: (nodeId) => {
         const target = STORY_MANIFEST.nodes[nodeId];
@@ -205,26 +228,43 @@ export const useGameStore = create<GameStoreState>()(
                     chapter_3_complete: true,
                     chapter_4_complete: true,
                   }
-                : current.flags;
+                : target.id === "santas_house_entry"
+                  ? {
+                      ...current.flags,
+                      heard_frequency: true,
+                      chapter_1_complete: true,
+                      chapter_3_complete: true,
+                      chapter_4_complete: true,
+                      chapter05Complete: true,
+                    }
+                  : current.flags;
         const nextInventory = [...current.inventory];
         if (
-          (target.id === "post_office_entry" || target.id === "church_entry") &&
+          (target.id === "post_office_entry" ||
+            target.id === "church_entry" ||
+            target.id === "santas_house_entry") &&
           !nextInventory.includes("brass_key")
         ) {
           nextInventory.push("brass_key");
         }
         if (
-          target.id === "church_entry" &&
+          (target.id === "church_entry" || target.id === "santas_house_entry") &&
           !nextInventory.includes("forgotten_letter_item")
         ) {
           nextInventory.push("forgotten_letter_item");
         }
         const nextEvidence = [...current.evidence];
         if (
-          target.id === "church_entry" &&
+          (target.id === "church_entry" || target.id === "santas_house_entry") &&
           !nextEvidence.includes("forgotten_letter_evidence")
         ) {
           nextEvidence.push("forgotten_letter_evidence");
+        }
+        if (
+          target.id === "santas_house_entry" &&
+          !nextEvidence.includes("clockmaker_photograph")
+        ) {
+          nextEvidence.push("clockmaker_photograph");
         }
         set({
           engine: {
@@ -339,6 +379,7 @@ export const useGameStore = create<GameStoreState>()(
         chapterThreeCompleted: state.chapterThreeCompleted,
         chapterFourCompleted: state.chapterFourCompleted,
         chapterFiveCompleted: state.chapterFiveCompleted,
+        chapterSixCompleted: state.chapterSixCompleted,
       }),
       merge: (persisted, current) => {
         const data = (persisted ?? {}) as Partial<GameStoreState>;
