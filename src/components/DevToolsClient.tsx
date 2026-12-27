@@ -47,6 +47,10 @@ import {
   type ChapterSixView,
 } from "@/lib/audio/chapterSixCues";
 import {
+  CHAPTER_SEVEN_AUDIO_LIST,
+  type ChapterSevenView,
+} from "@/lib/audio/chapterSevenCues";
+import {
   ChapterTwoScene,
   type ChapterTwoTelemetry,
 } from "./ChapterTwoScene";
@@ -54,6 +58,7 @@ import { ChapterThreeScene } from "./ChapterThreeScene";
 import { ChapterFourScene } from "./ChapterFourScene";
 import { ChapterFiveScene } from "./ChapterFiveScene";
 import { ChapterSixScene } from "./ChapterSixScene";
+import { ChapterSevenScene } from "./ChapterSevenScene";
 import { useGameStore } from "@/store/gameStore";
 
 export function DevToolsClient({
@@ -80,6 +85,9 @@ export function DevToolsClient({
   const [ch6PreviewView, setCh6PreviewView] = useState<ChapterSixView | null>(null);
   const [ch6Caption, setCh6Caption] = useState("");
   const [ch6Muted, setCh6Muted] = useState(false);
+  const [ch7PreviewView, setCh7PreviewView] = useState<ChapterSevenView | null>(null);
+  const [ch7Caption, setCh7Caption] = useState("");
+  const [ch7GiftAccepted, setCh7GiftAccepted] = useState<boolean>(false);
   const ch2ReplayConvRef = useRef<(() => void) | null>(null);
   const ch3ReplayConvRef = useRef<(() => void) | null>(null);
   const previewControllerRef = useRef<OpeningAudioController | null>(null);
@@ -281,6 +289,47 @@ export function DevToolsClient({
               className="rounded-lg border border-red-700/70 bg-red-950/40 px-3 py-2 text-red-100 hover:border-red-400"
             >
               Start Ch 6
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                stopPreview();
+                const ch7 = STORY_MANIFEST.nodes.clock_tower_entry;
+                setSimState((prev) => ({
+                  ...prev,
+                  currentNodeId: ch7.id,
+                  currentSceneId: ch7.sceneId,
+                  inventory: Array.from(
+                    new Set([
+                      ...prev.inventory,
+                      "brass_key",
+                      "forgotten_letter_item",
+                    ]),
+                  ),
+                  evidence: Array.from(
+                    new Set([
+                      ...prev.evidence,
+                      "forgotten_letter_evidence",
+                      "clockmaker_photograph",
+                    ]),
+                  ),
+                  flags: {
+                    ...prev.flags,
+                    heard_frequency: true,
+                    chapter_1_complete: true,
+                    chapter_3_complete: true,
+                    chapter_4_complete: true,
+                    chapter05Complete: true,
+                    chapter06Complete: true,
+                    giftAccepted: ch7GiftAccepted,
+                  },
+                  endingId: null,
+                }));
+                setCh7PreviewView("start");
+              }}
+              className="rounded-lg border border-emerald-700/70 bg-emerald-950/40 px-3 py-2 text-emerald-100 hover:border-emerald-400"
+            >
+              Start Ch 7
             </button>
             <button
               type="button"
@@ -1163,6 +1212,149 @@ export function DevToolsClient({
                       className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-[11px] transition ${
                         active
                           ? "border-red-500 bg-red-950/35 text-red-100"
+                          : "border-zinc-800 bg-zinc-900/60 text-zinc-200 hover:border-zinc-600"
+                      }`}
+                    >
+                      <span className="truncate">{item.label}</span>
+                      <span className="ml-2 shrink-0 font-mono text-[9px] uppercase text-zinc-500">
+                        {active ? "Playing" : item.category}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Chapter 7 — The Thirteenth Bell Preview */}
+            <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] uppercase tracking-wider text-emerald-300">
+                  Chapter 7 — The Thirteenth Bell (Finale)
+                </p>
+                <div className="flex items-center gap-1.5 text-[10px]">
+                  <button
+                    type="button"
+                    onClick={() => setCh7GiftAccepted(false)}
+                    className={`rounded border px-2 py-0.5 ${
+                      !ch7GiftAccepted
+                        ? "border-emerald-500 bg-emerald-950/50 text-emerald-100"
+                        : "border-zinc-700 bg-zinc-900 text-zinc-400"
+                    }`}
+                  >
+                    Gift Refused
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCh7GiftAccepted(true)}
+                    className={`rounded border px-2 py-0.5 ${
+                      ch7GiftAccepted
+                        ? "border-red-500 bg-red-950/50 text-red-100"
+                        : "border-zinc-700 bg-zinc-900 text-zinc-400"
+                    }`}
+                  >
+                    Gift Accepted
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { id: "start", label: "Entrance" },
+                    { id: "father", label: "Clockmaker" },
+                    { id: "road", label: "Flashback" },
+                    { id: "puzzle", label: "Memory Puzzle" },
+                    { id: "choice", label: "Final Choice" },
+                    { id: "home", label: "Ending A" },
+                    { id: "loop", label: "Ending B" },
+                    { id: "secret", label: "Ending C" },
+                    { id: "completion", label: "Completion" },
+                  ] as const
+                ).map((target) => (
+                  <button
+                    key={target.id}
+                    type="button"
+                    onClick={() => {
+                      stopPreview();
+                      setCh7Caption("");
+                      setCh7PreviewView(target.id);
+                    }}
+                    className={`rounded-md border px-2.5 py-1 text-[11px] transition ${
+                      ch7PreviewView === target.id
+                        ? "border-emerald-500 bg-emerald-950/40 text-emerald-100"
+                        : "border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-emerald-500/70"
+                    }`}
+                  >
+                    {target.label}
+                  </button>
+                ))}
+                {ch7PreviewView && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCh7PreviewView(null);
+                      setCh7Caption("");
+                    }}
+                    className="rounded-md border border-red-900/70 bg-red-950/40 px-2.5 py-1 text-[11px] text-red-200"
+                  >
+                    Close
+                  </button>
+                )}
+              </div>
+
+              {ch7PreviewView && (
+                <div className="relative h-80 w-full overflow-hidden rounded-lg border border-zinc-800 bg-black">
+                  <ChapterSevenScene
+                    key={`${ch7PreviewView}-${ch7GiftAccepted}`}
+                    active
+                    initialView={ch7PreviewView}
+                    initialPlacedMemories={
+                      ch7PreviewView === "choice" ||
+                      ch7PreviewView === "home" ||
+                      ch7PreviewView === "loop" ||
+                      ch7PreviewView === "secret" ||
+                      ch7PreviewView === "completion"
+                        ? ["letter", "photo", "timepiece"]
+                        : []
+                    }
+                    giftAccepted={ch7GiftAccepted}
+                    hasLetter
+                    hasPhotograph
+                    evidenceCount={simState.evidence.length}
+                    discoveredEndings={["christmas-morning"]}
+                    playDurationMs={845_000}
+                    mixer={{ ...mixer, master: ch2Volume }}
+                    audioMuted={ch6Muted}
+                    onSetFlag={(k, v) =>
+                      setSimState((prev) => ({
+                        ...prev,
+                        flags: { ...prev.flags, [k]: v },
+                      }))
+                    }
+                    onCaption={(speaker, text) =>
+                      setCh7Caption(text ? `${speaker}: ${text}` : "")
+                    }
+                    onObjectiveChange={() => {}}
+                  />
+                  {ch7Caption && (
+                    <div className="pointer-events-none absolute inset-x-3 bottom-2 z-30 rounded bg-black/80 px-2.5 py-1 text-center text-[11px] text-zinc-100">
+                      {ch7Caption}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                {CHAPTER_SEVEN_AUDIO_LIST.map((item) => {
+                  const active = previewingId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => (active ? stopPreview() : playPreview(item))}
+                      className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-[11px] transition ${
+                        active
+                          ? "border-emerald-500 bg-emerald-950/35 text-emerald-100"
                           : "border-zinc-800 bg-zinc-900/60 text-zinc-200 hover:border-zinc-600"
                       }`}
                     >

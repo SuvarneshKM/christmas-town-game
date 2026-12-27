@@ -64,6 +64,11 @@ interface GameStoreState {
   chapterFourCompleted: boolean;
   chapterFiveCompleted: boolean;
   chapterSixCompleted: boolean;
+  chapterSevenCompleted: boolean;
+  discoveredEndings: string[];
+  gameStartedAt: number | null;
+  chapterSevenScene: string | null;
+  chapterSevenPlacedMemories: string[];
 
   setHasHydrated: (hydrated: boolean) => void;
   startNewGame: () => void;
@@ -72,12 +77,15 @@ interface GameStoreState {
   recordItem: (itemId: string) => void;
   setStoryFlag: (key: string, value: boolean | string | number) => void;
   addDreadOnce: (flagKey: string, delta: number) => void;
+  unlockEnding: (endingId: string) => void;
+  setChapterSevenProgress: (scene: string, placedMemories: string[]) => void;
   setPlayerName: (name: string) => void;
   setChapterTwoCompleted: (done: boolean) => void;
   setChapterThreeCompleted: (done: boolean) => void;
   setChapterFourCompleted: (done: boolean) => void;
   setChapterFiveCompleted: (done: boolean) => void;
   setChapterSixCompleted: (done: boolean) => void;
+  setChapterSevenCompleted: (done: boolean) => void;
   devJumpToNode: (nodeId: string) => void;
   clearSavedGame: () => void;
   toggleMute: () => void;
@@ -112,12 +120,18 @@ export const useGameStore = create<GameStoreState>()(
       chapterFourCompleted: false,
       chapterFiveCompleted: false,
       chapterSixCompleted: false,
+      chapterSevenCompleted: false,
+      discoveredEndings: [],
+      gameStartedAt: null,
+      chapterSevenScene: null,
+      chapterSevenPlacedMemories: [],
 
       setHasHydrated: (hydrated) => set({ hasHydrated: hydrated }),
 
       startNewGame: () => {
         const now = Date.now();
-        set({
+        // Preserve discoveredEndings across new games!
+        set((state) => ({
           engine: createInitialState(STORY_MANIFEST, now),
           hasActiveSave: true,
           lastSavedAt: now,
@@ -128,7 +142,12 @@ export const useGameStore = create<GameStoreState>()(
           chapterFourCompleted: false,
           chapterFiveCompleted: false,
           chapterSixCompleted: false,
-        });
+          chapterSevenCompleted: false,
+          gameStartedAt: now,
+          chapterSevenScene: null,
+          chapterSevenPlacedMemories: [],
+          discoveredEndings: state.discoveredEndings,
+        }));
       },
 
       recordEvidence: (evidenceId) => {
@@ -192,6 +211,24 @@ export const useGameStore = create<GameStoreState>()(
         });
       },
 
+      unlockEnding: (endingId) => {
+        const current = get().discoveredEndings;
+        if (current.includes(endingId)) return;
+        set({
+          discoveredEndings: [...current, endingId],
+          chapterSevenCompleted: true,
+          lastSavedAt: Date.now(),
+        });
+      },
+
+      setChapterSevenProgress: (scene, placedMemories) => {
+        set({
+          chapterSevenScene: scene,
+          chapterSevenPlacedMemories: placedMemories,
+          lastSavedAt: Date.now(),
+        });
+      },
+
       setPlayerName: (name) => set({ playerName: name.trim().slice(0, 24) }),
 
       setChapterTwoCompleted: (done) => set({ chapterTwoCompleted: done }),
@@ -199,6 +236,7 @@ export const useGameStore = create<GameStoreState>()(
       setChapterFourCompleted: (done) => set({ chapterFourCompleted: done }),
       setChapterFiveCompleted: (done) => set({ chapterFiveCompleted: done }),
       setChapterSixCompleted: (done) => set({ chapterSixCompleted: done }),
+      setChapterSevenCompleted: (done) => set({ chapterSevenCompleted: done }),
 
       devJumpToNode: (nodeId) => {
         const target = STORY_MANIFEST.nodes[nodeId];
@@ -237,31 +275,47 @@ export const useGameStore = create<GameStoreState>()(
                       chapter_4_complete: true,
                       chapter05Complete: true,
                     }
-                  : current.flags;
+                  : target.id === "clock_tower_entry"
+                    ? {
+                        ...current.flags,
+                        heard_frequency: true,
+                        chapter_1_complete: true,
+                        chapter_3_complete: true,
+                        chapter_4_complete: true,
+                        chapter05Complete: true,
+                        chapter06Complete: true,
+                      }
+                    : current.flags;
         const nextInventory = [...current.inventory];
         if (
           (target.id === "post_office_entry" ||
             target.id === "church_entry" ||
-            target.id === "santas_house_entry") &&
+            target.id === "santas_house_entry" ||
+            target.id === "clock_tower_entry") &&
           !nextInventory.includes("brass_key")
         ) {
           nextInventory.push("brass_key");
         }
         if (
-          (target.id === "church_entry" || target.id === "santas_house_entry") &&
+          (target.id === "church_entry" ||
+            target.id === "santas_house_entry" ||
+            target.id === "clock_tower_entry") &&
           !nextInventory.includes("forgotten_letter_item")
         ) {
           nextInventory.push("forgotten_letter_item");
         }
         const nextEvidence = [...current.evidence];
         if (
-          (target.id === "church_entry" || target.id === "santas_house_entry") &&
+          (target.id === "church_entry" ||
+            target.id === "santas_house_entry" ||
+            target.id === "clock_tower_entry") &&
           !nextEvidence.includes("forgotten_letter_evidence")
         ) {
           nextEvidence.push("forgotten_letter_evidence");
         }
         if (
-          target.id === "santas_house_entry" &&
+          (target.id === "santas_house_entry" ||
+            target.id === "clock_tower_entry") &&
           !nextEvidence.includes("clockmaker_photograph")
         ) {
           nextEvidence.push("clockmaker_photograph");
@@ -380,6 +434,11 @@ export const useGameStore = create<GameStoreState>()(
         chapterFourCompleted: state.chapterFourCompleted,
         chapterFiveCompleted: state.chapterFiveCompleted,
         chapterSixCompleted: state.chapterSixCompleted,
+        chapterSevenCompleted: state.chapterSevenCompleted,
+        discoveredEndings: state.discoveredEndings,
+        gameStartedAt: state.gameStartedAt,
+        chapterSevenScene: state.chapterSevenScene,
+        chapterSevenPlacedMemories: state.chapterSevenPlacedMemories,
       }),
       merge: (persisted, current) => {
         const data = (persisted ?? {}) as Partial<GameStoreState>;

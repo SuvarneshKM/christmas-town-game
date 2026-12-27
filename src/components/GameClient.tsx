@@ -32,6 +32,7 @@ import { ChapterThreeScene } from "./ChapterThreeScene";
 import { ChapterFourScene } from "./ChapterFourScene";
 import { ChapterFiveScene } from "./ChapterFiveScene";
 import { ChapterSixScene } from "./ChapterSixScene";
+import { ChapterSevenScene } from "./ChapterSevenScene";
 import { SceneStage } from "./SceneStage";
 import { DevToolbar } from "./DevToolbar";
 
@@ -55,12 +56,18 @@ export function GameClient() {
   const drawerTab = useGameStore((s) => s.drawerTab);
   const hasHydrated = useGameStore((s) => s.hasHydrated);
   const playerName = useGameStore((s) => s.playerName);
+  const discoveredEndings = useGameStore((s) => s.discoveredEndings);
+  const gameStartedAt = useGameStore((s) => s.gameStartedAt);
+  const chapterSevenScene = useGameStore((s) => s.chapterSevenScene);
+  const chapterSevenPlacedMemories = useGameStore((s) => s.chapterSevenPlacedMemories);
 
   const choose = useGameStore((s) => s.choose);
   const recordEvidence = useGameStore((s) => s.recordEvidence);
   const recordItem = useGameStore((s) => s.recordItem);
   const setStoryFlag = useGameStore((s) => s.setStoryFlag);
   const addDreadOnce = useGameStore((s) => s.addDreadOnce);
+  const unlockEnding = useGameStore((s) => s.unlockEnding);
+  const setChapterSevenProgress = useGameStore((s) => s.setChapterSevenProgress);
   const setChapterTwoCompleted = useGameStore((s) => s.setChapterTwoCompleted);
   const setChapterThreeCompleted = useGameStore((s) => s.setChapterThreeCompleted);
   const setChapterFourCompleted = useGameStore((s) => s.setChapterFourCompleted);
@@ -181,14 +188,15 @@ export function GameClient() {
 
   useEffect(() => {
     if (!sessionEntered || !hasHydrated) return;
-    // Chapters 1–6 drive their own real MP3 ambience layers
+    // Chapters 1–7 drive their own real MP3 ambience layers
     if (
       currentNode.id === "arrival_gate" ||
       currentNode.id === "square_hub" ||
       currentNode.id === "toy_shop_entry" ||
       currentNode.id === "post_office_entry" ||
       currentNode.id === "church_entry" ||
-      currentNode.id === "santas_house_entry"
+      currentNode.id === "santas_house_entry" ||
+      currentNode.id === "clock_tower_entry"
     ) {
       return;
     }
@@ -203,14 +211,15 @@ export function GameClient() {
   // Automatic spoken dialogue / audio playback synced with subtle caption
   useEffect(() => {
     if (!sessionEntered || !hasHydrated || !activeLine) return;
-    // Chapters 1–6 manage their own audio playback sequences
+    // Chapters 1–7 manage their own audio playback sequences
     if (
       currentNode.id === "arrival_gate" ||
       currentNode.id === "square_hub" ||
       currentNode.id === "toy_shop_entry" ||
       currentNode.id === "post_office_entry" ||
       currentNode.id === "church_entry" ||
-      currentNode.id === "santas_house_entry"
+      currentNode.id === "santas_house_entry" ||
+      currentNode.id === "clock_tower_entry"
     ) {
       return;
     }
@@ -343,7 +352,8 @@ export function GameClient() {
     currentNode.id === "toy_shop_entry" ||
     currentNode.id === "post_office_entry" ||
     currentNode.id === "church_entry" ||
-    currentNode.id === "santas_house_entry"
+    currentNode.id === "santas_house_entry" ||
+    currentNode.id === "clock_tower_entry"
       ? overrideCaption && overrideCaption.text
         ? overrideCaption
         : null
@@ -362,7 +372,8 @@ export function GameClient() {
       currentNode.id === "toy_shop_entry" ||
       currentNode.id === "post_office_entry" ||
       currentNode.id === "church_entry" ||
-      currentNode.id === "santas_house_entry") &&
+      currentNode.id === "santas_house_entry" ||
+      currentNode.id === "clock_tower_entry") &&
     openingObjective
       ? openingObjective
       : objective.headline;
@@ -582,7 +593,63 @@ export function GameClient() {
               setChapterSixCompleted(true);
               setStoryFlag("chapter06Complete", true);
               setOverrideCaption(null);
-              setOpeningObjective("Reach the clockmaker");
+              setOpeningObjective("Find the Clockmaker");
+              setChapterSevenProgress("start", []);
+              devJumpToNode("clock_tower_entry");
+              setSceneResetKey((k) => k + 1);
+            }}
+          />
+        ) : currentNode.id === "clock_tower_entry" ? (
+          <ChapterSevenScene
+            key={`ch7-${sceneResetKey}`}
+            active={sessionEntered}
+            mixer={mixer}
+            audioMuted={audioMuted}
+            initialView={
+              (chapterSevenScene as import("@/lib/audio/chapterSevenCues").ChapterSevenView) ||
+              "start"
+            }
+            initialPlacedMemories={
+              chapterSevenPlacedMemories as import("@/lib/audio/chapterSevenCues").ChapterSevenMemoryId[]
+            }
+            giftAccepted={
+              typeof engine.flags.giftAccepted === "boolean"
+                ? engine.flags.giftAccepted
+                : null
+            }
+            hasLetter={
+              engine.inventory.includes("forgotten_letter_item") ||
+              engine.evidence.includes("forgotten_letter_evidence")
+            }
+            hasPhotograph={engine.evidence.includes("clockmaker_photograph")}
+            evidenceCount={engine.evidence.length}
+            discoveredEndings={discoveredEndings}
+            playDurationMs={
+              gameStartedAt ? Math.max(0, (lastSavedAt ?? gameStartedAt) - gameStartedAt) : 0
+            }
+            onRecoverMissingEvidence={() => {
+              recordItem("forgotten_letter_item");
+              recordEvidence("forgotten_letter_evidence");
+              recordEvidence("clockmaker_photograph");
+            }}
+            onProgressChange={(scene, placed) =>
+              setChapterSevenProgress(scene, placed)
+            }
+            onSetFlag={setStoryFlag}
+            onUnlockEnding={(endingId) => unlockEnding(endingId)}
+            onReplayFinalChapter={() => {
+              setOverrideCaption(null);
+              setOpeningObjective("Find the Clockmaker");
+              setChapterSevenProgress("start", []);
+              setSceneResetKey((k) => k + 1);
+            }}
+            onStartNewGame={handleRestart}
+            onCaption={(speaker, text, accent) =>
+              setOverrideCaption(text ? { speaker, text, accent } : null)
+            }
+            onObjectiveChange={setOpeningObjective}
+            onReplayReady={(fn) => {
+              chapterTwoReplayRef.current = fn;
             }}
           />
         ) : (

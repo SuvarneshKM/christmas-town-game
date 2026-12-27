@@ -1,0 +1,212 @@
+[
+  {
+    "id": "door-01",
+    "character": "clockmaker",
+    "text": "You’re late.",
+    "performance_direction": "distant, weary",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/door-01.wav"
+  },
+  {
+    "id": "door-02",
+    "character": "player",
+    "text": "Do you know me?",
+    "performance_direction": "uncertain",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/door-02.wav"
+  },
+  {
+    "id": "slam-01",
+    "character": "clockmaker",
+    "text": "You’ve climbed these stairs twelve times already.",
+    "performance_direction": "from above, resigned",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/slam-01.wav"
+  },
+  {
+    "id": "room-01",
+    "character": "clockmaker",
+    "text": "Every Christmas Eve, she’d sit right there.",
+    "performance_direction": "fondly",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/room-01.wav"
+  },
+  {
+    "id": "father-01",
+    "character": "player",
+    "text": "Your daughter?",
+    "performance_direction": "gentle",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/father-01.wav"
+  },
+  {
+    "id": "father-02",
+    "character": "clockmaker",
+    "text": "She was supposed to come home before midnight.",
+    "performance_direction": "struggling to speak",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/father-02.wav"
+  },
+  {
+    "id": "father-03",
+    "character": "clockmaker",
+    "text": "I only wanted one more minute.",
+    "performance_direction": "almost to himself",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/father-03.wav"
+  },
+  {
+    "id": "portrait-01",
+    "character": "clockmaker",
+    "text": "She made me sit still for that picture. The longest minute of my life.",
+    "performance_direction": "smiling through grief",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/portrait-01.wav"
+  },
+  {
+    "id": "watch-01",
+    "character": "player",
+    "text": "Eleven forty-seven. That’s when my car stopped.",
+    "performance_direction": "recognition",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/watch-01.wav"
+  },
+  {
+    "id": "road-01",
+    "character": "player",
+    "text": "Wait. The engine was still running.",
+    "performance_direction": "unsteady",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/road-01.wav"
+  },
+  {
+    "id": "girl-01",
+    "character": "player",
+    "text": "I saw her. I was afraid to stop.",
+    "performance_direction": "ashamed, pause after first sentence",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/girl-01.wav"
+  },
+  {
+    "id": "girl-02",
+    "character": "player",
+    "text": "I drove right past her.",
+    "performance_direction": "voice catching",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/girl-02.wav"
+  },
+  {
+    "id": "girl-03",
+    "character": "clockmaker",
+    "text": "And every Christmas Eve, you get another chance.",
+    "performance_direction": "quietly",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/girl-03.wav"
+  },
+  {
+    "id": "letter-01",
+    "character": "player",
+    "text": "My handwriting. I’ve been trying to tell myself for twelve nights.",
+    "performance_direction": "recognition",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/letter-01.wav"
+  },
+  {
+    "id": "photo-01",
+    "character": "clockmaker",
+    "text": "She picked that red coat so I could spot her in a crowd.",
+    "performance_direction": "gently",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/photo-01.wav"
+  },
+  {
+    "id": "timepiece-01",
+    "character": "player",
+    "text": "Eleven forty-seven. I remember what I did.",
+    "performance_direction": "steady",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/timepiece-01.wav"
+  },
+  {
+    "id": "restored-01",
+    "character": "clockmaker",
+    "text": "Listen. The minute hand moved.",
+    "performance_direction": "startled",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/restored-01.wav"
+  },
+  {
+    "id": "twelve-01",
+    "character": "man-in-red",
+    "text": "There’s still time to forget.",
+    "performance_direction": "warm, close",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/twelve-01.wav"
+  },
+  {
+    "id": "choice-01",
+    "character": "clockmaker",
+    "text": "Please. Let me see her again.",
+    "performance_direction": "pleading",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/choice-01.wav"
+  },
+  {
+    "id": "choice-02",
+    "character": "daughter",
+    "text": "You don’t have to be afraid anymore.",
+    "performance_direction": "soft, reassuring",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/choice-02.wav"
+  },
+  {
+    "id": "truth-01",
+    "character": "player",
+    "text": "She needed my help. I kept driving. I’m sorry.",
+    "performance_direction": "honest, restrained",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/truth-01.wav"
+  },
+  {
+    "id": "truth-02",
+    "character": "player",
+    "text": "You can let the night end now.",
+    "performance_direction": "gentle",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/truth-02.wav"
+  },
+  {
+    "id": "truth-03",
+    "character": "clockmaker",
+    "text": "I’ve kept her waiting long enough.",
+    "performance_direction": "deep breath",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/truth-03.wav"
+  },
+  {
+    "id": "truth-04",
+    "character": "clockmaker",
+    "text": "I take back my wish.",
+    "performance_direction": "decisive",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/truth-04.wav"
+  },
+  {
+    "id": "reunion-01",
+    "character": "daughter",
+    "text": "Dad. It’s snowing.",
+    "performance_direction": "softly delighted",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/reunion-01.wav"
+  },
+  {
+    "id": "home-01",
+    "character": "radio",
+    "text": "Merry Christmas… and thank you.",
+    "performance_direction": "warm, slight pause",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/home-01.wav"
+  },
+  {
+    "id": "forget-01",
+    "character": "man-in-red",
+    "text": "See you next Christmas.",
+    "performance_direction": "smiling, intimate",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/forget-01.wav"
+  },
+  {
+    "id": "loop-01",
+    "character": "player",
+    "text": "This is the thirteenth time I’ve written this.",
+    "performance_direction": "hollow, reading",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/loop-01.wav"
+  },
+  {
+    "id": "chance-01",
+    "character": "player",
+    "text": "There she is. I can still stop.",
+    "performance_direction": "urgent",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/chance-01.wav"
+  },
+  {
+    "id": "stop-01",
+    "character": "daughter",
+    "text": "I’ve been waiting for you.",
+    "performance_direction": "gentle relief",
+    "target_file": "/audio/dialogue/en-IN/chapter-07/stop-01.wav"
+  }
+]

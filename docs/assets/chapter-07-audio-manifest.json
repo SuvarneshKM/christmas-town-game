@@ -1,0 +1,107 @@
+[
+  {
+    "path": "/audio/ambience/tower-ambience.mp3",
+    "duration_seconds": 24.0,
+    "loop": true,
+    "suggested_volume": 0.26,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/ambience/morning-ambience.mp3",
+    "duration_seconds": 24.0,
+    "loop": true,
+    "suggested_volume": 0.26,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/tower-door-open.mp3",
+    "duration_seconds": 3.0,
+    "loop": false,
+    "suggested_volume": 0.4,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/tower-door-slam.mp3",
+    "duration_seconds": 2.0,
+    "loop": false,
+    "suggested_volume": 0.58,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/tower-stairs.mp3",
+    "duration_seconds": 3.8,
+    "loop": false,
+    "suggested_volume": 0.43,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/multiple-clocks.mp3",
+    "duration_seconds": 6.0,
+    "loop": false,
+    "suggested_volume": 0.31,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/pocket-watch.mp3",
+    "duration_seconds": 6.0,
+    "loop": false,
+    "suggested_volume": 0.31,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/clock-restored.mp3",
+    "duration_seconds": 6.0,
+    "loop": false,
+    "suggested_volume": 0.31,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/memory-transition.mp3",
+    "duration_seconds": 3.0,
+    "loop": false,
+    "suggested_volume": 0.38,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/loop-reset.mp3",
+    "duration_seconds": 3.4,
+    "loop": false,
+    "suggested_volume": 0.38,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/curse-breaking.mp3",
+    "duration_seconds": 6.0,
+    "loop": false,
+    "suggested_volume": 0.38,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/evidence-place.mp3",
+    "duration_seconds": 0.65,
+    "loop": false,
+    "suggested_volume": 0.44,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/heartbeat-rise.mp3",
+    "duration_seconds": 6.0,
+    "loop": false,
+    "suggested_volume": 0.44,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/twelfth-bell.mp3",
+    "duration_seconds": 10.0,
+    "loop": false,
+    "suggested_volume": 0.49,
+    "source": "Original procedural synthesis, no external samples"
+  },
+  {
+    "path": "/audio/sfx/thirteenth-bell.mp3",
+    "duration_seconds": 10.0,
+    "loop": false,
+    "suggested_volume": 0.49,
+    "source": "Original procedural synthesis, no external samples"
+  }
+]

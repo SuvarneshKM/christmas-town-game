@@ -1,0 +1,328 @@
+{
+  "start": "start",
+  "scenes": {
+    "start": {
+      "background": "clock-tower-entrance",
+      "oneShot": null,
+      "lines": [],
+      "actions": {
+        "Approach the door": "door"
+      },
+      "caption": "11:59 PM · The Thirteenth Bell"
+    },
+    "door": {
+      "background": "clock-tower-door-open",
+      "oneShot": "tower-door-open",
+      "lines": [
+        "door-01",
+        "door-02"
+      ],
+      "actions": {
+        "Step inside": "slam"
+      },
+      "caption": ""
+    },
+    "slam": {
+      "background": "clock-tower-stairs",
+      "oneShot": "tower-door-slam",
+      "lines": [
+        "slam-01"
+      ],
+      "actions": {
+        "Climb the stairs": "climb"
+      },
+      "caption": ""
+    },
+    "climb": {
+      "background": "clock-tower-stairs",
+      "oneShot": "tower-stairs",
+      "lines": [],
+      "actions": {
+        "Enter the workshop": "room"
+      },
+      "caption": "A strip of light under the door."
+    },
+    "room": {
+      "background": "clockmaker-room",
+      "oneShot": "multiple-clocks",
+      "lines": [
+        "room-01"
+      ],
+      "actions": {
+        "Approach the clockmaker": "father"
+      },
+      "caption": ""
+    },
+    "father": {
+      "background": "clockmaker-facing",
+      "oneShot": null,
+      "lines": [
+        "father-01",
+        "father-02",
+        "father-03"
+      ],
+      "actions": {
+        "Inspect the desk": "desk"
+      },
+      "caption": ""
+    },
+    "desk": {
+      "background": "clockmaker-desk",
+      "oneShot": null,
+      "lines": [],
+      "actions": {
+        "Examine the portrait": "portrait",
+        "Pick up the watch": "watch"
+      },
+      "caption": "A familiar face. A watch with cracked glass."
+    },
+    "portrait": {
+      "background": "clockmaker-desk",
+      "oneShot": null,
+      "lines": [
+        "portrait-01"
+      ],
+      "actions": {
+        "Pick up the watch": "watch"
+      },
+      "caption": ""
+    },
+    "watch": {
+      "background": "broken-pocket-watch",
+      "oneShot": "pocket-watch",
+      "lines": [
+        "watch-01"
+      ],
+      "actions": {
+        "Touch the cracked glass": "road"
+      },
+      "caption": ""
+    },
+    "road": {
+      "background": "memory-snowy-road",
+      "oneShot": "memory-transition",
+      "lines": [
+        "road-01"
+      ],
+      "actions": {
+        "Look out the side window": "girl"
+      },
+      "caption": ""
+    },
+    "girl": {
+      "background": "memory-little-girl",
+      "oneShot": null,
+      "lines": [
+        "girl-01",
+        "girl-02",
+        "girl-03"
+      ],
+      "actions": {
+        "Return to the workshop": "puzzle"
+      },
+      "caption": ""
+    },
+    "puzzle": {
+      "background": "final-clock-mechanism",
+      "oneShot": null,
+      "lines": [],
+      "actions": {
+        "Letter": "letter",
+        "Photograph": "photo",
+        "Pocket watch": "timepiece"
+      },
+      "caption": "Place the three memories in the clock."
+    },
+    "letter": {
+      "background": "final-clock-mechanism",
+      "oneShot": "evidence-place",
+      "lines": [
+        "letter-01"
+      ],
+      "actions": {
+        "Continue": "puzzle"
+      },
+      "caption": ""
+    },
+    "photo": {
+      "background": "final-clock-mechanism",
+      "oneShot": "evidence-place",
+      "lines": [
+        "photo-01"
+      ],
+      "actions": {
+        "Continue": "puzzle"
+      },
+      "caption": ""
+    },
+    "timepiece": {
+      "background": "final-clock-mechanism",
+      "oneShot": "evidence-place",
+      "lines": [
+        "timepiece-01"
+      ],
+      "actions": {
+        "Continue": "puzzle"
+      },
+      "caption": ""
+    },
+    "restored": {
+      "background": "clock-mechanism-restored",
+      "oneShot": "clock-restored",
+      "lines": [
+        "restored-01"
+      ],
+      "actions": {
+        "Listen for the bell": "twelve"
+      },
+      "caption": ""
+    },
+    "twelve": {
+      "background": "red-man-final",
+      "oneShot": "twelfth-bell",
+      "lines": [
+        "twelve-01"
+      ],
+      "actions": {
+        "Turn to the clockmaker": "choice"
+      },
+      "caption": ""
+    },
+    "choice": {
+      "background": "final-choice",
+      "oneShot": "heartbeat-rise",
+      "lines": [
+        "choice-01",
+        "choice-02"
+      ],
+      "actions": {
+        "Tell him the truth": "truth",
+        "Accept the offer": "forget",
+        "Return to the road": "chance"
+      },
+      "caption": ""
+    },
+    "truth": {
+      "background": "clockmaker-facing",
+      "oneShot": null,
+      "lines": [
+        "truth-01",
+        "truth-02",
+        "truth-03",
+        "truth-04"
+      ],
+      "actions": {
+        "Let midnight come": "midnight"
+      },
+      "caption": ""
+    },
+    "midnight": {
+      "background": "clock-mechanism-restored",
+      "oneShot": "thirteenth-bell",
+      "lines": [],
+      "actions": {
+        "Look toward the window": "reunion"
+      },
+      "caption": "12:00 AM · December 25"
+    },
+    "reunion": {
+      "background": "father-daughter-reunion",
+      "oneShot": "curse-breaking",
+      "lines": [
+        "reunion-01"
+      ],
+      "actions": {
+        "Watch the sunrise": "morning"
+      },
+      "caption": ""
+    },
+    "morning": {
+      "background": "christmas-morning",
+      "oneShot": null,
+      "lines": [],
+      "actions": {
+        "Wake up": "home"
+      },
+      "caption": "For the first time, the sun rises over Christmas Town."
+    },
+    "home": {
+      "background": "car-sunrise",
+      "oneShot": null,
+      "lines": [
+        "home-01"
+      ],
+      "actions": {},
+      "caption": "Christmas Morning · December 25, 6:00 AM"
+    },
+    "forget": {
+      "background": "red-man-final",
+      "oneShot": "thirteenth-bell",
+      "lines": [
+        "forget-01"
+      ],
+      "actions": {
+        "Close your eyes": "reset"
+      },
+      "caption": ""
+    },
+    "reset": {
+      "background": "memory-snowy-road",
+      "oneShot": "loop-reset",
+      "lines": [],
+      "actions": {
+        "Check the passenger seat": "loop"
+      },
+      "caption": "The engine fails. The radio crackles."
+    },
+    "loop": {
+      "background": "loop-letter",
+      "oneShot": null,
+      "lines": [
+        "loop-01"
+      ],
+      "actions": {},
+      "caption": "The Fourteenth Christmas · The loop continues"
+    },
+    "chance": {
+      "background": "girl-roadside",
+      "oneShot": "memory-transition",
+      "lines": [
+        "chance-01"
+      ],
+      "actions": {
+        "Stop the car": "stop"
+      },
+      "caption": ""
+    },
+    "stop": {
+      "background": "passenger-door-open",
+      "oneShot": null,
+      "lines": [
+        "stop-01"
+      ],
+      "actions": {
+        "Let her in": "secret"
+      },
+      "caption": ""
+    },
+    "secret": {
+      "background": "passenger-door-open",
+      "oneShot": null,
+      "lines": [],
+      "actions": {},
+      "caption": "One More Chance · December 24, 11:47 PM"
+    }
+  },
+  "placeOnce": [
+    "letter",
+    "photo",
+    "timepiece"
+  ],
+  "whenComplete": "restored",
+  "requiresGiftRefused": "chance",
+  "endings": [
+    "home",
+    "loop",
+    "secret"
+  ]
+}
