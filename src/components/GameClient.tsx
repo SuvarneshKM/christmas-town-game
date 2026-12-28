@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { STORY_MANIFEST } from "@/data/story";
 import { getCurrentObjective } from "@/data/objectives";
+import { getChapterForNode } from "@/data/chaptersConfig";
 import {
   getAvailableChoices,
   getCurrentNode,
@@ -66,6 +67,10 @@ export function GameClient() {
   const recordItem = useGameStore((s) => s.recordItem);
   const setStoryFlag = useGameStore((s) => s.setStoryFlag);
   const addDreadOnce = useGameStore((s) => s.addDreadOnce);
+  const syncBellCount = useGameStore((s) => s.syncBellCount);
+  const chapterCheckpoints = useGameStore((s) => s.chapterCheckpoints);
+  const setChapterCheckpoint = useGameStore((s) => s.setChapterCheckpoint);
+  const clearChapterCheckpoint = useGameStore((s) => s.clearChapterCheckpoint);
   const unlockEnding = useGameStore((s) => s.unlockEnding);
   const setChapterSevenProgress = useGameStore((s) => s.setChapterSevenProgress);
   const setChapterTwoCompleted = useGameStore((s) => s.setChapterTwoCompleted);
@@ -119,7 +124,17 @@ export function GameClient() {
     () => getProgress(STORY_MANIFEST, engine),
     [engine],
   );
+  const activeChapter = useMemo(
+    () => getChapterForNode(currentNode.id),
+    [currentNode.id],
+  );
   const objective = useMemo(() => getCurrentObjective(engine), [engine]);
+
+  // Keep authoritative bellCount aligned with the active chapter (monotonic, never duplicates)
+  useEffect(() => {
+    if (!hasHydrated || !activeChapter) return;
+    syncBellCount(activeChapter.bellCount);
+  }, [hasHydrated, activeChapter, syncBellCount]);
 
   // Prefer the shortest spoken/character line as the punchy caption
   const lineIndex =
@@ -398,6 +413,7 @@ export function GameClient() {
 
       <GameHeader
         scene={currentScene}
+        chapter={activeChapter}
         progress={progress}
         engine={engine}
         lastSavedAt={lastSavedAt}
@@ -551,6 +567,11 @@ export function GameClient() {
             active={sessionEntered}
             mixer={mixer}
             audioMuted={audioMuted}
+            initialView={
+              (chapterCheckpoints[5]?.view as import("@/lib/audio/chapterFiveCues").ChapterFiveView) ||
+              "exterior"
+            }
+            onViewChange={(view, obj) => setChapterCheckpoint(5, view, obj)}
             onDiscoverEvidence={recordEvidence}
             onSetFlag={setStoryFlag}
             onCaption={(speaker, text, accent) =>
@@ -562,6 +583,7 @@ export function GameClient() {
             }}
             onChapterComplete={() => {
               setChapterFiveCompleted(true);
+              clearChapterCheckpoint(5);
               setStoryFlag("chapter05Complete", true);
               setOverrideCaption(null);
               setOpeningObjective("Explore the abandoned market");
@@ -575,6 +597,11 @@ export function GameClient() {
             active={sessionEntered}
             mixer={mixer}
             audioMuted={audioMuted}
+            initialView={
+              (chapterCheckpoints[6]?.view as import("@/lib/audio/chapterSixCues").ChapterSixView) ||
+              "arrival"
+            }
+            onViewChange={(view, obj) => setChapterCheckpoint(6, view, obj)}
             hasLetter={
               engine.inventory.includes("forgotten_letter_item") ||
               engine.evidence.includes("forgotten_letter_evidence")
@@ -591,6 +618,7 @@ export function GameClient() {
             }}
             onChapterComplete={() => {
               setChapterSixCompleted(true);
+              clearChapterCheckpoint(6);
               setStoryFlag("chapter06Complete", true);
               setOverrideCaption(null);
               setOpeningObjective("Find the Clockmaker");
@@ -635,6 +663,7 @@ export function GameClient() {
             onProgressChange={(scene, placed) =>
               setChapterSevenProgress(scene, placed)
             }
+            onBellChange={(count) => syncBellCount(count)}
             onSetFlag={setStoryFlag}
             onUnlockEnding={(endingId) => unlockEnding(endingId)}
             onReplayFinalChapter={() => {

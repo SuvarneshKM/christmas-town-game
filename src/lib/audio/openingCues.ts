@@ -29,6 +29,39 @@ export class OpeningAudioController {
   private duckFactor = 1;
   private errors: string[] = [];
   private listeners = new Set<(snap: { tracks: { src: string; channel: string; volume: number; loop: boolean }[]; errors: string[]; duckFactor: number }) => void>();
+  private pausedByVisibility = new Set<Howl>();
+  private visibilityListener: (() => void) | null = null;
+
+  constructor() {
+    if (typeof document !== "undefined") {
+      this.visibilityListener = () => {
+        if (this.disposed) return;
+        if (document.hidden) {
+          this.pausedByVisibility.clear();
+          for (const entry of this.tracks.values()) {
+            try {
+              if (entry.howl.playing()) {
+                entry.howl.pause();
+                this.pausedByVisibility.add(entry.howl);
+              }
+            } catch {
+              // Ignore unloaded track
+            }
+          }
+        } else {
+          for (const howl of this.pausedByVisibility) {
+            try {
+              howl.play();
+            } catch {
+              // Ignore resume failure
+            }
+          }
+          this.pausedByVisibility.clear();
+        }
+      };
+      document.addEventListener("visibilitychange", this.visibilityListener);
+    }
+  }
 
   public subscribeTelemetry(
     listener: (snap: { tracks: { src: string; channel: string; volume: number; loop: boolean }[]; errors: string[]; duckFactor: number }) => void,
@@ -256,6 +289,11 @@ export class OpeningAudioController {
 
   public stopAll(fadeOutMs = 250): void {
     this.disposed = true;
+    this.pausedByVisibility.clear();
+    if (this.visibilityListener && typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", this.visibilityListener);
+      this.visibilityListener = null;
+    }
     const keys = [...this.tracks.keys()];
     for (const src of keys) {
       this.stop(src, fadeOutMs);

@@ -30,6 +30,9 @@
 *.tar.gz
 *.rar
 
+# local dev-only audio backups (outside public/)
+dev-assets/
+
 # temporary audio generation caches
 scripts/voice-lab-cache/
 scripts/*-voice-cache.json

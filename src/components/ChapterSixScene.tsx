@@ -106,6 +106,7 @@ export function ChapterSixScene({
   mixer,
   audioMuted,
   initialView = "arrival",
+  onViewChange,
   hasLetter = false,
   hasPhotograph = false,
   onSetFlag,
@@ -119,6 +120,7 @@ export function ChapterSixScene({
   mixer: MixerVolumes;
   audioMuted: boolean;
   initialView?: ChapterSixView;
+  onViewChange?: (view: ChapterSixView, objective?: string) => void;
   hasLetter?: boolean;
   hasPhotograph?: boolean;
   onSetFlag?: (key: string, value: boolean | string) => void;
@@ -145,6 +147,7 @@ export function ChapterSixScene({
   const onObjectiveChangeRef = useRef(onObjectiveChange);
   const onReplayReadyRef = useRef(onReplayReady);
   const onChapterCompleteRef = useRef(onChapterComplete);
+  const onViewChangeRef = useRef(onViewChange);
 
   useEffect(() => {
     onSetFlagRef.current = onSetFlag;
@@ -153,7 +156,12 @@ export function ChapterSixScene({
     onObjectiveChangeRef.current = onObjectiveChange;
     onReplayReadyRef.current = onReplayReady;
     onChapterCompleteRef.current = onChapterComplete;
+    onViewChangeRef.current = onViewChange;
   });
+
+  useEffect(() => {
+    onViewChangeRef.current?.(view, VIEW_OBJECTIVES[view]);
+  }, [view]);
 
   const audioRef = useRef<OpeningAudioController | null>(null);
   const timersRef = useRef<number[]>([]);
@@ -170,14 +178,36 @@ export function ChapterSixScene({
     audioRef.current?.setSettings(mixer, audioMuted);
   }, [mixer, audioMuted]);
 
+  // Preload only current + immediate next scene instead of the entire chapter
   useEffect(() => {
-    for (const { src } of Object.values(VIEW_IMAGES)) {
+    const nextMap: Partial<Record<ChapterSixView, ChapterSixView[]>> = {
+      arrival: ["lights"],
+      lights: ["steps"],
+      steps: ["talk"],
+      talk: ["offer"],
+      offer: ["open", "refuse"],
+      open: ["memory"],
+      memory: ["claim"],
+      refuse: ["claim"],
+      claim: ["photo", "letter", "doubt"],
+      photo: ["fork"],
+      letter: ["fork"],
+      doubt: ["fork"],
+      fork: ["trap", "prints"],
+      trap: ["prints"],
+      prints: ["run"],
+      run: ["tower"],
+    };
+    const targets = [view, ...(nextMap[view] ?? [])];
+    for (const v of targets) {
       const img = new Image();
-      img.src = src;
+      img.src = VIEW_IMAGES[v].src;
     }
-    const car = new Image();
-    car.src = CHAPTER_SIX_ASSETS.scenes.falseMemoryCar;
-  }, []);
+    if (view === "open" || view === "memory") {
+      const car = new Image();
+      car.src = CHAPTER_SIX_ASSETS.scenes.falseMemoryCar;
+    }
+  }, [view]);
 
   // 8-second inactivity hint
   useEffect(() => {

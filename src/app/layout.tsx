@@ -20,9 +20,36 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.christmastown.xyz"),
   title: "Christmas Town: The Thirteenth Bell",
   description:
-    "A short interactive horror prologue set beneath a frozen belfry three minutes before midnight.",
+    "Some Christmas nights never end. A cinematic seven-chapter psychological horror game set in an isolated winter village three minutes before midnight.",
+  alternates: {
+    canonical: "https://www.christmastown.xyz/",
+  },
+  openGraph: {
+    title: "Christmas Town: The Thirteenth Bell",
+    description:
+      "Some Christmas nights never end. Step into a frozen village repeating the same Christmas Eve before the thirteenth bell.",
+    url: "https://www.christmastown.xyz/",
+    siteName: "Christmas Town: The Thirteenth Bell",
+    type: "website",
+    images: [
+      {
+        url: "/scenes/chapter-07/clock-tower-entrance.webp",
+        width: 1672,
+        height: 941,
+        alt: "Christmas Town Clock Tower glowing in the winter fog",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Christmas Town: The Thirteenth Bell",
+    description:
+      "Some Christmas nights never end. A cinematic seven-chapter psychological horror experience powered by Sarvam AI.",
+    images: ["/scenes/chapter-07/clock-tower-entrance.webp"],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

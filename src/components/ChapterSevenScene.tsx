@@ -148,6 +148,7 @@ export function ChapterSevenScene({
   playDurationMs = 0,
   onRecoverMissingEvidence,
   onProgressChange,
+  onBellChange,
   onSetFlag,
   onUnlockEnding,
   onReplayFinalChapter,
@@ -169,6 +170,7 @@ export function ChapterSevenScene({
   playDurationMs?: number;
   onRecoverMissingEvidence?: () => void;
   onProgressChange?: (scene: ChapterSevenView, placed: ChapterSevenMemoryId[]) => void;
+  onBellChange?: (bellCount: number) => void;
   onSetFlag?: (key: string, value: boolean | string) => void;
   onUnlockEnding?: (endingId: ChapterSevenEndingId) => void;
   onReplayFinalChapter?: () => void;
@@ -199,6 +201,7 @@ export function ChapterSevenScene({
   const onProgressChangeRef = useRef(onProgressChange);
   const onSetFlagRef = useRef(onSetFlag);
   const onUnlockEndingRef = useRef(onUnlockEnding);
+  const onBellChangeRef = useRef(onBellChange);
 
   useEffect(() => {
     onCaptionRef.current = onCaption;
@@ -207,6 +210,7 @@ export function ChapterSevenScene({
     onProgressChangeRef.current = onProgressChange;
     onSetFlagRef.current = onSetFlag;
     onUnlockEndingRef.current = onUnlockEnding;
+    onBellChangeRef.current = onBellChange;
   });
 
   const audioRef = useRef<OpeningAudioController | null>(null);
@@ -229,12 +233,39 @@ export function ChapterSevenScene({
     audioRef.current?.setSettings(mixer, audioMuted);
   }, [mixer, audioMuted]);
 
+  // Preload only current + immediate next scene (avoids loading all 19 images upfront)
   useEffect(() => {
-    for (const { src } of Object.values(VIEW_IMAGES)) {
+    const nextMap: Partial<Record<ChapterSevenView, ChapterSevenView[]>> = {
+      start: ["door"],
+      door: ["slam"],
+      slam: ["climb"],
+      climb: ["room"],
+      room: ["father"],
+      father: ["desk"],
+      desk: ["portrait", "watch"],
+      portrait: ["watch"],
+      watch: ["road"],
+      road: ["girl"],
+      girl: ["puzzle"],
+      puzzle: ["restored"],
+      restored: ["twelve"],
+      twelve: ["choice"],
+      choice: ["truth", "forget", "chance"],
+      truth: ["midnight"],
+      midnight: ["reunion"],
+      reunion: ["morning"],
+      morning: ["home"],
+      forget: ["reset"],
+      reset: ["loop"],
+      chance: ["stop"],
+      stop: ["secret"],
+    };
+    const targets = [view, ...(nextMap[view] ?? [])];
+    for (const v of targets) {
       const img = new Image();
-      img.src = src;
+      img.src = VIEW_IMAGES[v].src;
     }
-  }, []);
+  }, [view]);
 
   // 8-second inactivity hint
   useEffect(() => {
@@ -425,6 +456,7 @@ export function ChapterSevenScene({
           break;
         case "twelve":
           setBellBadge(12);
+          onBellChangeRef.current?.(12);
           controller.play(CHAPTER_SEVEN_ASSETS.audio.twelfthBell, { loop: false, volume: 0.49, channel: "sfx" });
           await wait(1100);
           if (!mountedRef.current || genRef.current !== gen) return;
@@ -432,6 +464,7 @@ export function ChapterSevenScene({
           break;
         case "choice":
           setBellBadge(12);
+          onBellChangeRef.current?.(12);
           controller.stop(CHAPTER_SEVEN_ASSETS.audio.towerAmbience, 900);
           controller.play(CHAPTER_SEVEN_ASSETS.audio.heartbeatRise, { loop: false, volume: 0.44, channel: "sfx" });
           await wait(600);
@@ -444,6 +477,7 @@ export function ChapterSevenScene({
           break;
         case "midnight":
           setBellBadge(13);
+          onBellChangeRef.current?.(13);
           controller.play(CHAPTER_SEVEN_ASSETS.audio.thirteenthBell, { loop: false, volume: 0.5, channel: "sfx" });
           break;
         case "reunion":
@@ -471,6 +505,7 @@ export function ChapterSevenScene({
         case "forget":
           onSetFlagRef.current?.("finalDecision", "forget");
           setBellBadge(13);
+          onBellChangeRef.current?.(13);
           controller.play(CHAPTER_SEVEN_ASSETS.audio.thirteenthBell, { loop: false, volume: 0.5, channel: "sfx" });
           await wait(900);
           if (!mountedRef.current || genRef.current !== gen) return;

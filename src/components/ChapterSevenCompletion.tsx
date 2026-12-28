@@ -46,6 +46,7 @@ export function ChapterSevenCompletion({
 
   return (
     <div className="relative flex flex-1 items-center justify-center overflow-y-auto bg-black px-4 py-10">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={ending.image}
         alt={ending.title}
@@ -72,6 +73,7 @@ export function ChapterSevenCompletion({
         </div>
 
         <div className="overflow-hidden rounded-xl border border-zinc-800">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={ending.image}
             alt={ending.title}

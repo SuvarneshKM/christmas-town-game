@@ -1,0 +1,86 @@
+[
+  {
+    "path": "public/scenes/chapter-01/car-broken.webp",
+    "sha256": "29d0e61b178d57069e8e722abe027d312f62ca86d34372a1bee48557573ede31",
+    "width": 1672,
+    "height": 941,
+    "source": "ImageGen repaint from project reference"
+  },
+  {
+    "path": "public/scenes/chapter-01/figure-disappears.webp",
+    "sha256": "7a21f39fb9c9be7e264079914df477e552bf0f20a217d5d28bd1ced804569a54",
+    "width": 1672,
+    "height": 941,
+    "source": "ImageGen repaint from project reference"
+  },
+  {
+    "path": "public/scenes/chapter-03/figurine-drawer.webp",
+    "sha256": "80b34521d14255f3c3d02e2c7e4b83f607465225070808f286b4afcfca96cd47",
+    "width": 1672,
+    "height": 941,
+    "source": "ImageGen repaint from project reference"
+  },
+  {
+    "path": "public/scenes/chapter-03/figurine-shelf.webp",
+    "sha256": "323121cb6212ed0f5ed0266b2390edf276a0dc13fd1577a1dcfe9d1fdfc5f37d",
+    "width": 1672,
+    "height": 941,
+    "source": "ImageGen repaint from project reference"
+  },
+  {
+    "path": "public/scenes/chapter-03/miniature-town.webp",
+    "sha256": "3938552e193a1ac5dedfe01fc71ccc1a127cc9592a17fe1abb9323235d44fd1a",
+    "width": 1672,
+    "height": 941,
+    "source": "ImageGen repaint from project reference"
+  },
+  {
+    "path": "public/scenes/chapter-03/music-box-closed.webp",
+    "sha256": "3a414c12a62309f6fe762a60caa678181a024bccc4b8cca230dd9a3da8f5696e",
+    "width": 1672,
+    "height": 941,
+    "source": "ImageGen repaint from project reference"
+  },
+  {
+    "path": "public/scenes/chapter-03/music-box-open.webp",
+    "sha256": "73fe0edfaf2183df35f27e09d6b9238a3668e002a1b6fcea9e5ed78b39796c5c",
+    "width": 1672,
+    "height": 941,
+    "source": "ImageGen repaint from project reference"
+  },
+  {
+    "path": "public/scenes/chapter-03/player-figurine.webp",
+    "sha256": "0938acadb23f6b93ac6e1285f0939aee15cd473486846774afb89b4dfefca48f",
+    "width": 1672,
+    "height": 941,
+    "source": "ImageGen repaint from project reference"
+  },
+  {
+    "path": "public/scenes/chapter-03/post-office-key.webp",
+    "sha256": "beb1fa7432b407e8395001c0f738d3f0e31e0ec75041de4b0e0cc3002ef0c71d",
+    "width": 1672,
+    "height": 941,
+    "source": "ImageGen repaint from project reference"
+  },
+  {
+    "path": "public/scenes/chapter-03/toy-shop-interior.webp",
+    "sha256": "9a19d5052c85857eae5ea9813ef49be60557b0cbed4246dcc9978169bc48a508",
+    "width": 1672,
+    "height": 941,
+    "source": "ImageGen repaint from project reference"
+  },
+  {
+    "path": "public/scenes/chapter-03/toymaker-facing.webp",
+    "sha256": "9788de637c1e7fdfb9e6783e47563301aaa010d572d8dba7dc963802761fc7b9",
+    "width": 1672,
+    "height": 941,
+    "source": "ImageGen repaint from project reference"
+  },
+  {
+    "path": "public/scenes/chapter-03/toymaker-working.webp",
+    "sha256": "ba1397e71cfff5ca5d2766db530838cbfee57675b90797c494a0447c5631b9ca",
+    "width": 1672,
+    "height": 941,
+    "source": "ImageGen repaint from project reference"
+  }
+]

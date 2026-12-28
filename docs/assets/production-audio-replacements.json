@@ -1,0 +1,155 @@
+[
+  {
+    "path": "dev-assets/audio/church-ambience-alt.mp3",
+    "sha256": "28a9cf7008e61e1dab93db25f688de7bc3400d34045c16a81f28e3d8b3019715",
+    "seconds": 29.5,
+    "loop": true,
+    "production": false,
+    "source": "Sound generated from text, no input recording",
+    "peak_dbfs": -9.680000305175781
+  },
+  {
+    "path": "public/audio/ambience/car-driving.mp3",
+    "sha256": "786bd320ffdbaf9aaf65ffd5732523e814729283057143baf26fa5e3dc961e84",
+    "seconds": 10.5,
+    "loop": true,
+    "production": true,
+    "source": "Sound generated from text, no input recording",
+    "peak_dbfs": -5.110000133514404
+  },
+  {
+    "path": "public/audio/ambience/christmas-music.mp3",
+    "sha256": "572a3d0351968dfc09e7658ad93f68bf000a746c23444340139144246bbd2352",
+    "seconds": 42.2,
+    "loop": true,
+    "production": true,
+    "source": "Sound generated from text, no input recording",
+    "peak_dbfs": -4.119999885559082
+  },
+  {
+    "path": "public/audio/ambience/church-ambience.mp3",
+    "sha256": "f43e08e9b51f0c5966bd6d90d8ebda864b155c43ce720c7e8e0c763276c2899f",
+    "seconds": 34.6,
+    "loop": true,
+    "production": true,
+    "source": "Sound generated from text, no input recording",
+    "peak_dbfs": -8.899999618530273
+  },
+  {
+    "path": "public/audio/ambience/mechanism-running.mp3",
+    "sha256": "850bf7bcc553d72230f5f917f13398a85899ca04c264fa6196a418fcb9c54bac",
+    "seconds": 8.25,
+    "loop": true,
+    "production": true,
+    "source": "Sound generated from text, no input recording",
+    "peak_dbfs": -3.5299999713897705
+  },
+  {
+    "path": "public/audio/ambience/music-box.mp3",
+    "sha256": "0b662c09ec4476198054779de8843b8fd3fa54a6c30dce33b95bb1078251a229",
+    "seconds": 18.0,
+    "loop": true,
+    "production": true,
+    "source": "Sound generated from text, no input recording",
+    "peak_dbfs": -4.46999979019165
+  },
+  {
+    "path": "public/audio/sfx/church-bell-close.mp3",
+    "sha256": "e16339d7feee46ae2c7fe7ad940289c2785137c88cf070f00a00834d840704c4",
+    "seconds": 3.6,
+    "loop": false,
+    "production": true,
+    "source": "Sound generated from text, no input recording",
+    "peak_dbfs": -3.680000066757202
+  },
+  {
+    "path": "public/audio/sfx/church-door-open.mp3",
+    "sha256": "d000d4a82d6b5d096622d92d817651075f4d5bfc3288c1c643cd99559b42188d",
+    "seconds": 5.48,
+    "loop": false,
+    "production": true,
+    "source": "Sound generated from text, no input recording",
+    "peak_dbfs": -3.069999933242798
+  },
+  {
+    "path": "public/audio/sfx/church-footsteps.mp3",
+    "sha256": "d52c877489686f28c71beae2d31b598954bce46c8338725b8261a195d193854a",
+    "seconds": 2.7,
+    "loop": false,
+    "production": true,
+    "source": "Sound generated from text, no input recording",
+    "peak_dbfs": -6.260000228881836
+  },
+  {
+    "path": "public/audio/sfx/gear-lock.mp3",
+    "sha256": "66eab5319ae929eeaec589484215ea9119f3f61025ff1bf6bf4e7d78549e35d2",
+    "seconds": 1.37,
+    "loop": false,
+    "production": true,
+    "source": "Sound generated from text, no input recording",
+    "peak_dbfs": -2.740000009536743
+  },
+  {
+    "path": "public/audio/sfx/gear-turn.mp3",
+    "sha256": "8340a05a43446fca50f1083ec2a4f3b4845ba6bdb45072f1c9100d79ff3ae75b",
+    "seconds": 0.69,
+    "loop": false,
+    "production": true,
+    "source": "Sound generated from text, no input recording",
+    "peak_dbfs": -3.0999999046325684
+  },
+  {
+    "path": "public/audio/sfx/key-on-table.mp3",
+    "sha256": "add607e2c34e3dc5201c727407e3e226ae440f76c46a7bf59da630d0b4e787f2",
+    "seconds": 2.0,
+    "loop": false,
+    "production": true,
+    "source": "Sound generated from text, no input recording",
+    "peak_dbfs": -3.5999999046325684
+  },
+  {
+    "path": "public/audio/sfx/lantern-down.mp3",
+    "sha256": "bc6229c41e167b31030f22dff00bf245ba8d10b862c68da144a2ddcf6a1f4d81",
+    "seconds": 1.6,
+    "loop": false,
+    "production": true,
+    "source": "Sound generated from text, no input recording",
+    "peak_dbfs": -3.359999895095825
+  },
+  {
+    "path": "public/audio/sfx/mechanism-stop.mp3",
+    "sha256": "dfc2f9d8a25d95b7f4a5af2e486485556c35e3bd7256266a2be66bd6d94a4e37",
+    "seconds": 5.24,
+    "loop": false,
+    "production": true,
+    "source": "Sound generated from text, no input recording",
+    "peak_dbfs": -3.2899999618530273
+  },
+  {
+    "path": "public/audio/sfx/rope-movement.mp3",
+    "sha256": "f701e2951eb5aabb50d034b12ef023bf95af6145155605499681cdaa51f7e6b8",
+    "seconds": 1.85,
+    "loop": false,
+    "production": true,
+    "source": "Sound generated from text, no input recording",
+    "peak_dbfs": -3.5
+  },
+  {
+    "path": "public/audio/sfx/staircase-creak.mp3",
+    "sha256": "07825e4be3abda395ed9b3ae2a0d6cafd51837a4536e1d6fc4ad91d6abf9be38",
+    "seconds": 2.7,
+    "loop": false,
+    "production": true,
+    "source": "Sound generated from text, no input recording",
+    "peak_dbfs": -3.450000047683716
+  },
+  {
+    "path": "public/audio/sfx/wood-carving.mp3",
+    "sha256": "e4fa8f791ab9f25b1cebf8252721b238f8dad6fa89c7121dd6f58c3637360424",
+    "seconds": 12.0,
+    "loop": true,
+    "production": true,
+    "source": "Sound generated from text, no input recording",
+    "peak_dbfs": -3.5299999713897705
+  }
+]

@@ -17,9 +17,11 @@ import {
 } from "lucide-react";
 import type { EngineState, ProgressSnapshot, SceneMeta } from "@/lib/sceneforge";
 import type { DrawerTab } from "@/store/gameStore";
+import { TOTAL_CHAPTERS, type ChapterMeta } from "@/data/chaptersConfig";
 
 export function GameHeader({
   scene,
+  chapter,
   progress,
   engine,
   lastSavedAt,
@@ -32,6 +34,7 @@ export function GameHeader({
   onOpenDrawer,
 }: {
   scene: SceneMeta;
+  chapter?: ChapterMeta | null;
   progress: ProgressSnapshot;
   engine: EngineState;
   lastSavedAt: number | null;
@@ -65,16 +68,18 @@ export function GameHeader({
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-amber-300/85 sm:text-[11px]">
             <span>
-              {progress.sceneOrder}/{progress.totalScenes}
+              {chapter
+                ? `Ch ${chapter.number}/${TOTAL_CHAPTERS}`
+                : `${progress.sceneOrder}/${progress.totalScenes}`}
             </span>
             <span className="text-zinc-600">·</span>
             <span className="inline-flex items-center gap-1 text-zinc-300">
               <Clock className="h-3 w-3 text-red-400" />
-              {scene.clockLabel}
+              {chapter?.clockLabel ?? scene.clockLabel}
             </span>
           </div>
           <p className="truncate font-serif text-base text-zinc-100 sm:text-lg">
-            {scene.title}
+            {chapter ? chapter.title : scene.title}
           </p>
         </div>
       </div>

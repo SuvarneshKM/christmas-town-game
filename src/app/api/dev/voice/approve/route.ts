@@ -40,7 +40,11 @@ export async function POST(request: Request) {
   }
 
   const input = parsed.data;
-  if (!ALLOWED_VOICE_TARGETS.has(input.targetPath)) {
+  const isAllowedPattern =
+    /^public\/audio\/(first-whisper\.wav|dialogue\/(chapter-0[23]|en-IN\/chapter-0[4567])\/[a-zA-Z0-9._-]+\.wav)$/.test(
+      input.targetPath,
+    );
+  if (!ALLOWED_VOICE_TARGETS.has(input.targetPath) && !isAllowedPattern) {
     return NextResponse.json(
       { error: "Target path is not an allowed game dialogue file." },
       { status: 400 },

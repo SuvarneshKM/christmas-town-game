@@ -111,6 +111,7 @@ export function ChapterFiveScene({
   mixer,
   audioMuted,
   initialView = "exterior",
+  onViewChange,
   onDiscoverEvidence,
   onSetFlag,
   onCaption,
@@ -122,6 +123,7 @@ export function ChapterFiveScene({
   mixer: MixerVolumes;
   audioMuted: boolean;
   initialView?: ChapterFiveView;
+  onViewChange?: (view: ChapterFiveView, objective?: string) => void;
   onDiscoverEvidence: (evidenceId: string) => void;
   onSetFlag?: (key: string, value: boolean) => void;
   onCaption: (speaker: string, text: string, accent?: string) => void;
@@ -157,6 +159,7 @@ export function ChapterFiveScene({
   const onObjectiveChangeRef = useRef(onObjectiveChange);
   const onReplayReadyRef = useRef(onReplayReady);
   const onChapterCompleteRef = useRef(onChapterComplete);
+  const onViewChangeRef = useRef(onViewChange);
 
   useEffect(() => {
     onDiscoverEvidenceRef.current = onDiscoverEvidence;
@@ -165,7 +168,12 @@ export function ChapterFiveScene({
     onObjectiveChangeRef.current = onObjectiveChange;
     onReplayReadyRef.current = onReplayReady;
     onChapterCompleteRef.current = onChapterComplete;
+    onViewChangeRef.current = onViewChange;
   });
+
+  useEffect(() => {
+    onViewChangeRef.current?.(view);
+  }, [view]);
 
   const audioRef = useRef<OpeningAudioController | null>(null);
   const timersRef = useRef<number[]>([]);
@@ -202,12 +210,28 @@ export function ChapterFiveScene({
     audioRef.current?.setSettings(mixer, audioMuted);
   }, [mixer, audioMuted]);
 
+  // Preload only current + immediate next scene instead of the entire chapter
   useEffect(() => {
-    for (const { src } of Object.values(VIEW_IMAGES)) {
+    const nextMap: Partial<Record<ChapterFiveView, ChapterFiveView[]>> = {
+      exterior: ["entrance"],
+      entrance: ["interior"],
+      interior: ["bell_rope", "altar"],
+      bell_rope: ["bellkeeper_emerges"],
+      bellkeeper_emerges: ["bellkeeper_facing"],
+      bellkeeper_facing: ["altar"],
+      altar: ["photograph"],
+      photograph: ["interior"],
+      mechanism_awakes: ["stairs"],
+      stairs: ["mechanism"],
+      mechanism: ["tower_interior"],
+      tower_interior: ["exit"],
+    };
+    const targets = [view, ...(nextMap[view] ?? [])];
+    for (const v of targets) {
       const img = new Image();
-      img.src = src;
+      img.src = VIEW_IMAGES[v].src;
     }
-  }, []);
+  }, [view]);
 
   // Show a subtle inactivity hint after 8 seconds with no user action
   useEffect(() => {

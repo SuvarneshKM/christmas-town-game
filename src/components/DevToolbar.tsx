@@ -3,18 +3,13 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, RotateCcw, Trash2, Wrench, X } from "lucide-react";
 import { STORY_MANIFEST } from "@/data/story";
+import { CHAPTERS } from "@/data/chaptersConfig";
 import type { EngineState } from "@/lib/sceneforge";
 
-const SCENE_SEQUENCE = [
-  { label: "Ch 1 — Arrival Car", nodeId: "arrival_gate" },
-  { label: "Ch 1 — Radio Booth", nodeId: "radio_entry" },
-  { label: "Ch 2 — Town Square", nodeId: "square_hub" },
-  { label: "Toy Shop", nodeId: "toy_shop_entry" },
-  { label: "Church", nodeId: "church_entry" },
-  { label: "Post Office", nodeId: "post_office_entry" },
-  { label: "Santa's House", nodeId: "santas_house_entry" },
-  { label: "Clock Tower", nodeId: "clock_tower_entry" },
-] as const;
+const SCENE_SEQUENCE = CHAPTERS.map((ch) => ({
+  label: `Ch ${ch.number} — ${ch.title}`,
+  nodeId: ch.nodeId,
+}));
 
 export function DevToolbar({
   engine,

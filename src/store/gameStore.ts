@@ -1,8 +1,9 @@
 "use client";
 
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { STORY_MANIFEST } from "@/data/story";
+import { getChapterForNode } from "@/data/chaptersConfig";
 import {
   applyChoice,
   createInitialState,
@@ -18,6 +19,42 @@ import {
 export type DrawerTab = "inventory" | "evidence" | "trust" | "log" | null;
 
 export const SAVE_STORAGE_KEY = "christmas-town-thirteenth-bell-save-v1";
+export const CURRENT_SAVE_VERSION = 2;
+
+export interface ChapterCheckpoint {
+  view: string;
+  objective?: string;
+  dialogueIndex?: number;
+  updatedAt: number;
+}
+
+/** SSR-safe storage adapter that avoids accessing Node's experimental localStorage during prerender. */
+const safeClientStorage: StateStorage = {
+  getItem: (name) => {
+    if (typeof window === "undefined") return null;
+    try {
+      return window.localStorage.getItem(name);
+    } catch {
+      return null;
+    }
+  },
+  setItem: (name, value) => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(name, value);
+    } catch {
+      // Ignore quota/privacy errors
+    }
+  },
+  removeItem: (name) => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.removeItem(name);
+    } catch {
+      // Ignore
+    }
+  },
+};
 
 function migrateEngineState(saved: Partial<EngineState> | undefined): EngineState {
   const fallback = createInitialState(STORY_MANIFEST);
@@ -46,6 +83,7 @@ function migrateEngineState(saved: Partial<EngineState> | undefined): EngineStat
 }
 
 interface GameStoreState {
+  saveVersion: number;
   engine: EngineState;
   hasActiveSave: boolean;
   lastSavedAt: number | null;
@@ -69,6 +107,7 @@ interface GameStoreState {
   gameStartedAt: number | null;
   chapterSevenScene: string | null;
   chapterSevenPlacedMemories: string[];
+  chapterCheckpoints: Record<number, ChapterCheckpoint>;
 
   setHasHydrated: (hydrated: boolean) => void;
   startNewGame: () => void;
@@ -77,6 +116,9 @@ interface GameStoreState {
   recordItem: (itemId: string) => void;
   setStoryFlag: (key: string, value: boolean | string | number) => void;
   addDreadOnce: (flagKey: string, delta: number) => void;
+  syncBellCount: (targetBell: number) => void;
+  setChapterCheckpoint: (chapterNumber: number, view: string, objective?: string, dialogueIndex?: number) => void;
+  clearChapterCheckpoint: (chapterNumber: number) => void;
   unlockEnding: (endingId: string) => void;
   setChapterSevenProgress: (scene: string, placedMemories: string[]) => void;
   setPlayerName: (name: string) => void;
@@ -102,6 +144,7 @@ interface GameStoreState {
 export const useGameStore = create<GameStoreState>()(
   persist(
     (set, get) => ({
+      saveVersion: CURRENT_SAVE_VERSION,
       engine: createInitialState(STORY_MANIFEST),
       hasActiveSave: false,
       lastSavedAt: null,
@@ -125,6 +168,7 @@ export const useGameStore = create<GameStoreState>()(
       gameStartedAt: null,
       chapterSevenScene: null,
       chapterSevenPlacedMemories: [],
+      chapterCheckpoints: {},
 
       setHasHydrated: (hydrated) => set({ hasHydrated: hydrated }),
 
@@ -132,7 +176,11 @@ export const useGameStore = create<GameStoreState>()(
         const now = Date.now();
         // Preserve discoveredEndings across new games!
         set((state) => ({
-          engine: createInitialState(STORY_MANIFEST, now),
+          saveVersion: CURRENT_SAVE_VERSION,
+          engine: {
+            ...createInitialState(STORY_MANIFEST, now),
+            bellCount: 1,
+          },
           hasActiveSave: true,
           lastSavedAt: now,
           lastError: null,
@@ -146,6 +194,7 @@ export const useGameStore = create<GameStoreState>()(
           gameStartedAt: now,
           chapterSevenScene: null,
           chapterSevenPlacedMemories: [],
+          chapterCheckpoints: {},
           discoveredEndings: state.discoveredEndings,
         }));
       },
@@ -208,6 +257,46 @@ export const useGameStore = create<GameStoreState>()(
           },
           hasActiveSave: true,
           lastSavedAt: now,
+        });
+      },
+
+      syncBellCount: (targetBell) => {
+        const current = get().engine;
+        const clamped = Math.max(0, Math.min(13, targetBell));
+        if (current.bellCount >= clamped) return;
+        const now = Date.now();
+        set({
+          engine: {
+            ...current,
+            bellCount: clamped,
+            updatedAt: now,
+          },
+          lastSavedAt: now,
+        });
+      },
+
+      setChapterCheckpoint: (chapterNumber, view, objective, dialogueIndex) => {
+        const now = Date.now();
+        set((state) => ({
+          chapterCheckpoints: {
+            ...state.chapterCheckpoints,
+            [chapterNumber]: {
+              view,
+              objective,
+              dialogueIndex,
+              updatedAt: now,
+            },
+          },
+          hasActiveSave: true,
+          lastSavedAt: now,
+        }));
+      },
+
+      clearChapterCheckpoint: (chapterNumber) => {
+        set((state) => {
+          const next = { ...state.chapterCheckpoints };
+          delete next[chapterNumber];
+          return { chapterCheckpoints: next };
         });
       },
 
@@ -320,6 +409,7 @@ export const useGameStore = create<GameStoreState>()(
         ) {
           nextEvidence.push("clockmaker_photograph");
         }
+        const chapterMeta = getChapterForNode(target.id);
         set({
           engine: {
             ...current,
@@ -327,7 +417,9 @@ export const useGameStore = create<GameStoreState>()(
             currentSceneId: target.sceneId,
             inventory: nextInventory,
             evidence: nextEvidence,
-            bellCount: target.id === "square_hub" ? Math.max(1, current.bellCount) : current.bellCount,
+            bellCount: chapterMeta
+              ? Math.max(current.bellCount, chapterMeta.bellCount)
+              : current.bellCount,
             flags: chPrereqFlags,
             endingId: target.isEnding ? (target.endingId ?? target.id) : null,
             visitedNodeIds: current.visitedNodeIds.includes(target.id)
@@ -419,8 +511,9 @@ export const useGameStore = create<GameStoreState>()(
     }),
     {
       name: SAVE_STORAGE_KEY,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => safeClientStorage),
       partialize: (state) => ({
+        saveVersion: CURRENT_SAVE_VERSION,
         engine: state.engine,
         hasActiveSave: state.hasActiveSave,
         lastSavedAt: state.lastSavedAt,
@@ -439,13 +532,28 @@ export const useGameStore = create<GameStoreState>()(
         gameStartedAt: state.gameStartedAt,
         chapterSevenScene: state.chapterSevenScene,
         chapterSevenPlacedMemories: state.chapterSevenPlacedMemories,
+        chapterCheckpoints: state.chapterCheckpoints,
       }),
       merge: (persisted, current) => {
         const data = (persisted ?? {}) as Partial<GameStoreState>;
+        const migratedEngine = migrateEngineState(data.engine);
+        // Legacy v1 migration: reconcile bellCount with current chapter without lowering existing progress
+        const ch = getChapterForNode(migratedEngine.currentNodeId);
+        const reconciledBell = ch
+          ? Math.max(migratedEngine.bellCount, ch.bellCount)
+          : migratedEngine.bellCount;
         return {
           ...current,
           ...data,
-          engine: migrateEngineState(data.engine),
+          saveVersion: CURRENT_SAVE_VERSION,
+          engine: {
+            ...migratedEngine,
+            bellCount: Math.min(13, reconciledBell),
+          },
+          chapterCheckpoints:
+            data.chapterCheckpoints && typeof data.chapterCheckpoints === "object"
+              ? data.chapterCheckpoints
+              : {},
           mixer: {
             ...DEFAULT_MIXER_VOLUMES,
             ...(data.mixer ?? {}),
