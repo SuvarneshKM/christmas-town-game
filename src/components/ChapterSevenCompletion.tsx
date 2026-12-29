@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { Check, Home, RotateCcw, Share2, Sparkles } from "lucide-react";
+import { Check, Download, Home, RotateCcw, Share2, Sparkles } from "lucide-react";
 import {
   CHAPTER_SEVEN_ENDINGS,
   type ChapterSevenEndingId,
@@ -36,8 +36,82 @@ export function ChapterSevenCompletion({
   onStartNewGame: () => void;
 }) {
   const [confirmNewGame, setConfirmNewGame] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const ending = CHAPTER_SEVEN_ENDINGS[endingId];
   const unlockedCount = new Set(discoveredEndings).size;
+
+  const handleDownloadCard = async () => {
+    setDownloading(true);
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1200;
+      canvas.height = 630;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const bg = new Image();
+      bg.crossOrigin = "anonymous";
+      await new Promise<void>((resolve, reject) => {
+        bg.onload = () => resolve();
+        bg.onerror = () => reject(new Error("Image load failed"));
+        bg.src = ending.image;
+      });
+
+      ctx.fillStyle = "#05070c";
+      ctx.fillRect(0, 0, 1200, 630);
+      const scale = Math.max(1200 / bg.width, 630 / bg.height);
+      const dw = bg.width * scale;
+      const dh = bg.height * scale;
+      ctx.globalAlpha = 0.52;
+      ctx.drawImage(bg, (1200 - dw) / 2, (630 - dh) / 2, dw, dh);
+      ctx.globalAlpha = 1;
+
+      const grad = ctx.createLinearGradient(0, 0, 0, 630);
+      grad.addColorStop(0, "rgba(5,7,12,0.55)");
+      grad.addColorStop(0.55, "rgba(5,7,12,0.72)");
+      grad.addColorStop(1, "rgba(5,7,12,0.95)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1200, 630);
+
+      ctx.strokeStyle = "rgba(212,175,106,0.45)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(36, 36, 1128, 558);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#d4af6a";
+      ctx.font = "600 18px ui-monospace, SFMono-Regular, monospace";
+      ctx.fillText(`CHRISTMAS TOWN · ${ending.badge.toUpperCase()}`, 600, 145);
+
+      ctx.fillStyle = "#f4f4f5";
+      ctx.font = "600 58px Georgia, serif";
+      ctx.fillText(ending.title, 600, 235);
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "italic 24px Georgia, serif";
+      ctx.fillText("“Some Christmas nights never end.”", 600, 295);
+
+      ctx.fillStyle = "#f3dfb0";
+      ctx.font = "500 22px ui-monospace, SFMono-Regular, monospace";
+      ctx.fillText(
+        `Memories ${restoredCount}/3   ·   Evidence ${evidenceCount}   ·   Endings ${unlockedCount}/3   ·   ${formatDuration(playDurationMs)}`,
+        600,
+        405,
+      );
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "500 18px ui-monospace, SFMono-Regular, monospace";
+      ctx.fillText("christmastown.xyz  ·  Powered by Sarvam AI (Bulbul v4 Pro)", 600, 520);
+
+      const link = document.createElement("a");
+      link.download = `christmas-town-${endingId}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    } catch {
+      // Fail gracefully without breaking UI
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const shareText = encodeURIComponent(
     `I just reached an ending in Christmas Town: The Thirteenth Bell (${unlockedCount}/3 endings discovered). Everyone celebrates. Nobody leaves. Built with @SarvamAI.`,
@@ -168,6 +242,16 @@ export function ChapterSevenCompletion({
             <Share2 className="h-3.5 w-3.5" />
             Share on X
           </a>
+
+          <button
+            type="button"
+            disabled={downloading}
+            onClick={() => void handleDownloadCard()}
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#d4af6a]/70 bg-[#1c160c]/80 px-4 py-2 text-xs text-[#f3dfb0] hover:bg-[#2a2010] disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" />
+            {downloading ? "Saving..." : "Download Card"}
+          </button>
         </div>
 
         <p className="text-center font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500">

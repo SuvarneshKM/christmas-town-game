@@ -5,11 +5,18 @@ import Link from "next/link";
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clapperboard,
+  Maximize2,
   Play,
   RotateCcw,
   Square,
+  Subtitles,
   Volume2,
+  X,
 } from "lucide-react";
+import { TRAILER_PLAYLIST } from "@/data/trailerPlaylist";
 import { STORY_MANIFEST } from "@/data/story";
 import { getCurrentObjective } from "@/data/objectives";
 import { CHOICE_HOTSPOT_LAYOUTS } from "@/data/hotspots";
@@ -88,6 +95,17 @@ export function DevToolsClient({
   const [ch7PreviewView, setCh7PreviewView] = useState<ChapterSevenView | null>(null);
   const [ch7Caption, setCh7Caption] = useState("");
   const [ch7GiftAccepted, setCh7GiftAccepted] = useState<boolean>(false);
+  const [recordingMode, setRecordingMode] = useState(false);
+  const [recordingBeatIdx, setRecordingBeatIdx] = useState(0);
+  const [recordingKey, setRecordingKey] = useState(0);
+  const [recordingCaption, setRecordingCaption] = useState<{
+    speaker: string;
+    text: string;
+    accent?: string;
+  } | null>(null);
+  const [recordingSubtitles, setRecordingSubtitles] = useState(true);
+  const [recordingHudVisible, setRecordingHudVisible] = useState(true);
+  const recordingReplayRef = useRef<(() => void) | null>(null);
   const ch2ReplayConvRef = useRef<(() => void) | null>(null);
   const ch3ReplayConvRef = useRef<(() => void) | null>(null);
   const previewControllerRef = useRef<OpeningAudioController | null>(null);
@@ -121,6 +139,17 @@ export function DevToolsClient({
   const currentScene = STORY_MANIFEST.scenes[currentNode.sceneId];
   const resolvedChoices = getAvailableChoices(STORY_MANIFEST, simState);
   const objective = getCurrentObjective(simState);
+  const activeBeat = TRAILER_PLAYLIST[recordingBeatIdx] ?? TRAILER_PLAYLIST[0];
+
+  function openRecordingBeat(index: number) {
+    stopPreview();
+    setRecordingCaption(null);
+    setRecordingBeatIdx(
+      (index + TRAILER_PLAYLIST.length) % TRAILER_PLAYLIST.length,
+    );
+    setRecordingKey((k) => k + 1);
+    setRecordingMode(true);
+  }
 
   const nodesByScene = useMemo(() => {
     const grouped: Record<string, typeof STORY_MANIFEST.nodes[string][]> = {};
@@ -169,6 +198,20 @@ export function DevToolsClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => openRecordingBeat(0)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-600/80 bg-red-950/50 px-3 py-2 font-medium text-red-100 hover:bg-red-900/60"
+            >
+              <Clapperboard className="h-3.5 w-3.5" />
+              Recording Mode
+            </button>
+            <Link
+              href="/dev/voices"
+              className="rounded-lg border border-amber-700/70 bg-amber-950/40 px-3 py-2 text-amber-100 hover:border-amber-400"
+            >
+              Voice Audition Studio
+            </Link>
             <Link
               href="/dev/voice"
               className="rounded-lg border border-amber-700/70 bg-amber-950/40 px-3 py-2 text-amber-100 hover:border-amber-400"
@@ -1423,6 +1466,222 @@ export function DevToolsClient({
           </aside>
         </div>
       </div>
+
+      {/* Fullscreen 16:9 Cinematic Recording Mode (Dev-Only, zero save side effects) */}
+      {recordingMode && activeBeat && (
+        <div
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setRecordingMode(false);
+            if (e.key.toLowerCase() === "h") setRecordingHudVisible((v) => !v);
+            if (e.key === "ArrowLeft") openRecordingBeat(recordingBeatIdx - 1);
+            if (e.key === "ArrowRight") openRecordingBeat(recordingBeatIdx + 1);
+          }}
+        >
+          <div className="relative flex aspect-video w-full max-w-[1920px] flex-1 max-h-dvh overflow-hidden bg-black">
+            {activeBeat.chapter === 2 && (
+              <ChapterTwoScene
+                key={`rec-${recordingKey}`}
+                active
+                initialView={activeBeat.view}
+                mixer={{ ...mixer, master: ch2Volume }}
+                audioMuted={false}
+                onDiscoverEvidence={() => {}}
+                onCaption={(speaker, text, accent) =>
+                  setRecordingCaption(text ? { speaker, text, accent } : null)
+                }
+                onObjectiveChange={() => {}}
+                onReplayReady={(fn) => {
+                  recordingReplayRef.current = fn;
+                }}
+              />
+            )}
+            {activeBeat.chapter === 3 && (
+              <ChapterThreeScene
+                key={`rec-${recordingKey}`}
+                active
+                initialView={activeBeat.view}
+                hasBrassKey={false}
+                mixer={{ ...mixer, master: ch2Volume }}
+                audioMuted={false}
+                onDiscoverEvidence={() => {}}
+                onPickupKey={() => {}}
+                onCaption={(speaker, text, accent) =>
+                  setRecordingCaption(text ? { speaker, text, accent } : null)
+                }
+                onObjectiveChange={() => {}}
+                onReplayReady={(fn) => {
+                  recordingReplayRef.current = fn;
+                }}
+              />
+            )}
+            {activeBeat.chapter === 4 && (
+              <ChapterFourScene
+                key={`rec-${recordingKey}`}
+                active
+                initialView={activeBeat.view}
+                hasBrassKey
+                mixer={{ ...mixer, master: ch2Volume }}
+                audioMuted={false}
+                onDiscoverEvidence={() => {}}
+                onCollectLetter={() => {}}
+                onCaption={(speaker, text, accent) =>
+                  setRecordingCaption(text ? { speaker, text, accent } : null)
+                }
+                onObjectiveChange={() => {}}
+                onReplayReady={(fn) => {
+                  recordingReplayRef.current = fn;
+                }}
+              />
+            )}
+            {activeBeat.chapter === 5 && (
+              <ChapterFiveScene
+                key={`rec-${recordingKey}`}
+                active
+                initialView={activeBeat.view}
+                mixer={{ ...mixer, master: ch2Volume }}
+                audioMuted={false}
+                onDiscoverEvidence={() => {}}
+                onCaption={(speaker, text, accent) =>
+                  setRecordingCaption(text ? { speaker, text, accent } : null)
+                }
+                onObjectiveChange={() => {}}
+                onReplayReady={(fn) => {
+                  recordingReplayRef.current = fn;
+                }}
+              />
+            )}
+            {activeBeat.chapter === 6 && (
+              <ChapterSixScene
+                key={`rec-${recordingKey}`}
+                active
+                initialView={activeBeat.view}
+                hasLetter
+                hasPhotograph
+                mixer={{ ...mixer, master: ch2Volume }}
+                audioMuted={false}
+                onCaption={(speaker, text, accent) =>
+                  setRecordingCaption(text ? { speaker, text, accent } : null)
+                }
+                onObjectiveChange={() => {}}
+                onReplayReady={(fn) => {
+                  recordingReplayRef.current = fn;
+                }}
+              />
+            )}
+            {activeBeat.chapter === 7 && (
+              <ChapterSevenScene
+                key={`rec-${recordingKey}`}
+                active
+                initialView={activeBeat.view}
+                hasLetter
+                hasPhotograph
+                giftAccepted={false}
+                mixer={{ ...mixer, master: ch2Volume }}
+                audioMuted={false}
+                onCaption={(speaker, text, accent) =>
+                  setRecordingCaption(text ? { speaker, text, accent } : null)
+                }
+                onObjectiveChange={() => {}}
+                onReplayReady={(fn) => {
+                  recordingReplayRef.current = fn;
+                }}
+              />
+            )}
+
+            {/* Clean cinematic subtitles only */}
+            {recordingSubtitles && recordingCaption && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-8 z-30 flex justify-center px-6">
+                <div className="max-w-xl rounded-2xl border border-zinc-800/75 bg-black/80 px-5 py-2.5 text-center backdrop-blur-md">
+                  <p
+                    className="text-[10px] uppercase tracking-[0.22em]"
+                    style={{ color: recordingCaption.accent ?? "#fbbf24" }}
+                  >
+                    {recordingCaption.speaker}
+                  </p>
+                  <p className="mt-0.5 text-sm text-zinc-100">
+                    {recordingCaption.text}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Subtle hover-only control strip (toggle with H key) */}
+            {recordingHudVisible && (
+              <div className="fixed left-1/2 top-3 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-zinc-700/80 bg-black/80 px-3 py-1.5 text-[11px] text-zinc-200 opacity-30 backdrop-blur-md transition hover:opacity-100">
+                <button
+                  type="button"
+                  onClick={() => openRecordingBeat(recordingBeatIdx - 1)}
+                  aria-label="Previous trailer beat"
+                  className="rounded p-1 hover:bg-zinc-800"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <span className="px-2 font-mono text-[10px] text-amber-200 whitespace-nowrap">
+                  Ch {activeBeat.chapter} · {activeBeat.title} ({recordingBeatIdx + 1}/
+                  {TRAILER_PLAYLIST.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => openRecordingBeat(recordingBeatIdx + 1)}
+                  aria-label="Next trailer beat"
+                  className="rounded p-1 hover:bg-zinc-800"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openRecordingBeat(recordingBeatIdx)}
+                  title="Restart scene"
+                  className="rounded p-1 hover:bg-zinc-800"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => recordingReplayRef.current?.()}
+                  title="Replay dialogue"
+                  className="rounded p-1 hover:bg-zinc-800"
+                >
+                  <Play className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRecordingSubtitles((s) => !s)}
+                  title="Toggle subtitles"
+                  className={`rounded p-1 hover:bg-zinc-800 ${
+                    recordingSubtitles ? "text-amber-300" : "text-zinc-500"
+                  }`}
+                >
+                  <Subtitles className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!document.fullscreenElement) {
+                      void document.documentElement.requestFullscreen().catch(() => {});
+                    } else {
+                      void document.exitFullscreen().catch(() => {});
+                    }
+                  }}
+                  title="Toggle fullscreen"
+                  className="rounded p-1 hover:bg-zinc-800"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRecordingMode(false)}
+                  title="Exit recording mode (Esc)"
+                  className="rounded p-1 text-red-300 hover:bg-red-950/60"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

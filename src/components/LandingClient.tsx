@@ -6,6 +6,7 @@ import { Howl } from "howler";
 import {
   Maximize2,
   Minimize2,
+  Play,
   Volume2,
   VolumeX,
   X,
@@ -35,7 +36,16 @@ export function LandingClient() {
 
   const ambienceRef = useRef<Howl | null>(null);
   const clickRef = useRef<Howl | null>(null);
+  const sampleRef = useRef<HTMLAudioElement | null>(null);
   const exitingRef = useRef(false);
+
+  const playVoiceSample = (url: string) => {
+    sampleRef.current?.pause();
+    const audio = new Audio(url);
+    audio.volume = audioMuted ? 0 : Math.min(1, mixer.master * mixer.dialogue);
+    sampleRef.current = audio;
+    void audio.play().catch(() => {});
+  };
 
   useEffect(() => {
     try {
@@ -55,6 +65,8 @@ export function LandingClient() {
       ambienceRef.current = null;
       clickRef.current?.unload();
       clickRef.current = null;
+      sampleRef.current?.pause();
+      sampleRef.current = null;
     };
   }, []);
 
@@ -257,6 +269,28 @@ export function LandingClient() {
           <button
             type="button"
             onClick={() => {
+              playClick();
+              const howl = ambienceRef.current;
+              if (howl) {
+                howl.fade(howl.volume(), 0, 500);
+                window.setTimeout(() => {
+                  howl.stop();
+                  howl.unload();
+                  ambienceRef.current = null;
+                  router.push("/demo");
+                }, 320);
+              } else {
+                router.push("/demo");
+              }
+            }}
+            className="min-h-[44px] rounded-full border border-amber-300/35 bg-black/45 px-6 py-2.5 font-serif text-xs uppercase tracking-[0.24em] text-amber-200/90 backdrop-blur-md transition hover:border-amber-200 hover:text-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+          >
+            Quick Demo
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
               ensureAmbience();
               playClick();
               setModal("settings");
@@ -410,6 +444,36 @@ export function LandingClient() {
               </p>
               <p className="mt-1 text-zinc-100">Powered by Sarvam AI</p>
               <p className="font-mono text-[11px] text-zinc-400">Bulbul v4 Pro</p>
+            </div>
+
+            <div className="border-t border-zinc-800/80 pt-3">
+              <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#d4af6a]">
+                Behind the Voices
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
+                <strong className="text-zinc-200">7 chapters</strong> ·{" "}
+                <strong className="text-zinc-200">131 voiced dialogue lines</strong> directed
+                line-by-line with Sarvam AI <span className="font-mono text-zinc-300">bulbul:v4-pro</span>{" "}
+                expression tags, pacing control, and a local development audition workflow.
+              </p>
+              <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+                {[
+                  { label: "Player", url: "/audio/dialogue/en-IN/chapter-05/arrival.wav" },
+                  { label: "Bellkeeper", url: "/audio/dialogue/en-IN/chapter-05/warning.wav" },
+                  { label: "Man in Red", url: "/audio/dialogue/en-IN/chapter-06/welcome.wav" },
+                  { label: "Daughter", url: "/audio/dialogue/en-IN/chapter-07/stop-01.wav" },
+                ].map((sample) => (
+                  <button
+                    key={sample.label}
+                    type="button"
+                    onClick={() => playVoiceSample(sample.url)}
+                    className="inline-flex items-center gap-1 rounded-full border border-zinc-700/80 bg-zinc-900/70 px-2.5 py-1 text-[10px] text-zinc-200 hover:border-amber-300/70"
+                  >
+                    <Play className="h-2.5 w-2.5 text-[#d4af6a]" />
+                    {sample.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="border-t border-zinc-800/80 pt-3 text-xs leading-relaxed text-zinc-400">

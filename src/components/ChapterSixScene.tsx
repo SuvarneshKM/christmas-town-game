@@ -12,11 +12,13 @@ import {
   Lightbulb,
   Mail,
   MessageSquareWarning,
+  Mic,
   RotateCcw,
   ShieldX,
   SkipForward,
   Sparkles,
 } from "lucide-react";
+import { RedManChatModal } from "./RedManChatModal";
 import type { MixerVolumes } from "@/lib/audio/config";
 import { OpeningAudioController } from "@/lib/audio/openingCues";
 import {
@@ -139,6 +141,7 @@ export function ChapterSixScene({
   const [interactionTick, setInteractionTick] = useState(0);
   const [showFalseMemoryFlash, setShowFalseMemoryFlash] = useState(false);
   const [marketEntered, setMarketEntered] = useState(initialView !== "arrival");
+  const [chatOpen, setChatOpen] = useState(false);
 
   // Stable callback refs so parent rerenders NEVER tear down audio or timers
   const onSetFlagRef = useRef(onSetFlag);
@@ -661,7 +664,10 @@ export function ChapterSixScene({
         <Hotspot x="50%" y="52%" label="Approach the stranger" icon={<ArrowUpRight className="h-4 w-4 text-red-300" />} onClick={() => go("talk")} />
       )}
       {view === "talk" && (
-        <Hotspot x="50%" y="62%" label="Look at his hands" icon={<Hand className="h-4 w-4 text-amber-300" />} onClick={() => go("offer")} />
+        <div className="absolute inset-x-0 bottom-32 z-20 flex flex-wrap items-center justify-center gap-3 px-4 sm:bottom-36">
+          <ActionButton label="Look at his hands" icon={<Hand className="h-4 w-4 text-amber-300" />} onClick={() => go("offer")} />
+          <ActionButton label="Speak to him" icon={<Mic className="h-4 w-4 text-red-300" />} tone="danger" onClick={() => setChatOpen(true)} />
+        </div>
       )}
       {view === "offer" && (
         <div className="absolute inset-x-0 bottom-32 z-20 flex flex-wrap items-center justify-center gap-3 px-4 sm:bottom-36">
@@ -710,6 +716,14 @@ export function ChapterSixScene({
       {view === "tower" && (
         <Hotspot x="50%" y="62%" label="Go to the clock tower" icon={<ArrowUpRight className="h-4 w-4 text-red-300" />} onClick={() => go("chapter_7_title")} />
       )}
+
+      <RedManChatModal
+        open={chatOpen}
+        onClose={() => setChatOpen(false)}
+        audioMuted={audioMuted}
+        hasLetter={hasLetter}
+        hasPhotograph={hasPhotograph}
+      />
     </div>
   );
 }
