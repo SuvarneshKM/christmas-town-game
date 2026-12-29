@@ -18,6 +18,8 @@ import {
 import type { EngineState, ProgressSnapshot, SceneMeta } from "@/lib/sceneforge";
 import type { DrawerTab } from "@/store/gameStore";
 import { TOTAL_CHAPTERS, type ChapterMeta } from "@/data/chaptersConfig";
+import { useI18n } from "@/lib/i18n";
+import { LanguageSelector } from "./LanguageSelector";
 
 export function GameHeader({
   scene,
@@ -46,6 +48,7 @@ export function GameHeader({
   onToggleSubtitles: () => void;
   onOpenDrawer: (tab: Exclude<DrawerTab, null>) => void;
 }) {
+  const { tr } = useI18n();
   const dreadColor =
     engine.dread >= 65
       ? "bg-red-500"
@@ -79,7 +82,7 @@ export function GameHeader({
             </span>
           </div>
           <p className="truncate font-serif text-base text-zinc-100 sm:text-lg">
-            {chapter ? chapter.title : scene.title}
+            {tr(chapter ? chapter.title : scene.title)}
           </p>
         </div>
       </div>
@@ -131,6 +134,9 @@ export function GameHeader({
         </span>
 
         {/* Audio controls */}
+        <div className="hidden xl:block">
+          <LanguageSelector compact />
+        </div>
         <button
           type="button"
           onClick={onToggleMixer}

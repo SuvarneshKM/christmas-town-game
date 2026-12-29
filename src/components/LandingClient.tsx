@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { useGameStore } from "@/store/gameStore";
 import type { AudioChannel } from "@/lib/audio/config";
+import { useI18n } from "@/lib/i18n";
+import { LanguageSelector } from "./LanguageSelector";
 
 const REDUCED_MOTION_KEY = "christmas-town-reduced-motion-v1";
 
@@ -28,6 +30,7 @@ export function LandingClient() {
   const setChannelVolume = useGameStore((s) => s.setChannelVolume);
   const toggleSubtitles = useGameStore((s) => s.toggleSubtitles);
   const startNewGame = useGameStore((s) => s.startNewGame);
+  const { tr } = useI18n();
 
   const [modal, setModal] = useState<"none" | "settings" | "credits" | "confirm_new">("none");
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -222,15 +225,19 @@ export function LandingClient() {
         }`}
       >
         <h1 className="font-serif text-4xl font-medium uppercase tracking-[0.22em] text-zinc-100 drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)] sm:text-6xl">
-          Christmas Town
+          {tr("CHRISTMAS TOWN")}
         </h1>
         <p className="mt-2 font-serif text-lg uppercase tracking-[0.34em] text-[#d4af6a] drop-shadow-[0_2px_16px_rgba(0,0,0,0.9)] sm:text-2xl">
-          The Thirteenth Bell
+          {tr("THE THIRTEENTH BELL")}
         </p>
 
         <p className="mt-5 font-serif text-sm italic tracking-wide text-zinc-300/85 sm:text-base">
-          &ldquo;Some Christmas nights never end.&rdquo;
+          &ldquo;{tr("Some Christmas nights never end.")}&rdquo;
         </p>
+
+        <div className="mt-5">
+          <LanguageSelector compact showAudioNote />
+        </div>
 
         <nav
           aria-label="Main Menu"
@@ -242,7 +249,7 @@ export function LandingClient() {
               onClick={() => fadeOutAndEnter(false)}
               className="min-h-[44px] rounded-full border border-[#d4af6a]/70 bg-[#1a140b]/75 px-6 py-2.5 font-serif text-sm uppercase tracking-[0.24em] text-[#f3dfb0] shadow-[0_0_28px_rgba(212,175,106,0.18)] backdrop-blur-md transition hover:border-[#f3dfb0] hover:bg-[#2a2010]/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4af6a]"
             >
-              Continue
+              {tr("Continue")}
             </button>
           )}
 
@@ -263,7 +270,7 @@ export function LandingClient() {
                 : "border-red-800/80 bg-red-950/65 text-zinc-50 shadow-[0_0_32px_rgba(127,29,29,0.35)] hover:border-red-500 hover:bg-red-900/75"
             }`}
           >
-            New Game
+            {tr("New Game")}
           </button>
 
           <button
@@ -285,7 +292,7 @@ export function LandingClient() {
             }}
             className="min-h-[44px] rounded-full border border-amber-300/35 bg-black/45 px-6 py-2.5 font-serif text-xs uppercase tracking-[0.24em] text-amber-200/90 backdrop-blur-md transition hover:border-amber-200 hover:text-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           >
-            Quick Demo
+            {tr("Quick Demo")}
           </button>
 
           <button
@@ -297,7 +304,7 @@ export function LandingClient() {
             }}
             className="min-h-[44px] rounded-full border border-zinc-800/80 bg-black/45 px-6 py-2.5 font-serif text-xs uppercase tracking-[0.24em] text-zinc-300 backdrop-blur-md transition hover:border-amber-200/40 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           >
-            Settings
+            {tr("Settings")}
           </button>
 
           <button
@@ -309,7 +316,7 @@ export function LandingClient() {
             }}
             className="min-h-[44px] rounded-full border border-zinc-800/80 bg-black/45 px-6 py-2.5 font-serif text-xs uppercase tracking-[0.24em] text-zinc-300 backdrop-blur-md transition hover:border-amber-200/40 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           >
-            Credits
+            {tr("Credits")}
           </button>
         </nav>
       </div>
@@ -342,14 +349,18 @@ export function LandingClient() {
 
       {/* Settings Modal */}
       {modal === "settings" && (
-        <Modal title="Settings" onClose={() => setModal("none")}>
+        <Modal title={tr("Settings")} onClose={() => setModal("none")}>
           <div className="space-y-4 text-xs">
+            <div className="flex flex-col gap-2 border-b border-zinc-800 pb-3">
+              <span className="text-zinc-300">{tr("Language")}</span>
+              <LanguageSelector compact showAudioNote />
+            </div>
             {(
               [
-                { key: "master", label: "Master Volume" },
-                { key: "dialogue", label: "Dialogue Volume" },
-                { key: "sfx", label: "Sound Effects" },
-                { key: "ambience", label: "Background Ambience" },
+                { key: "master", label: tr("Master Volume") },
+                { key: "dialogue", label: tr("Dialogue Volume") },
+                { key: "sfx", label: tr("Sound Effects") },
+                { key: "ambience", label: tr("Background Ambience") },
               ] as { key: AudioChannel; label: string }[]
             ).map((ch) => (
               <label key={ch.key} className="block space-y-1.5">

@@ -20,6 +20,7 @@ import {
   type ChapterFourView,
 } from "@/lib/audio/chapterFourCues";
 import { PLAYER_GIFT_TAG, PLAYER_NAME } from "@/data/player";
+import { useI18n } from "@/lib/i18n";
 import { CombinationLockPuzzle } from "./CombinationLockPuzzle";
 
 const VIEW_IMAGES: Record<ChapterFourView, { src: string; alt: string }> = {
@@ -64,6 +65,7 @@ export function ChapterFourScene({
   onChapterComplete?: () => void;
 }) {
   const prefersReducedMotion = useReducedMotion();
+  const { tr } = useI18n();
   const [view, setView] = useState<ChapterFourView>(initialView);
   const [doorAttempted, setDoorAttempted] = useState(false);
   const [doorUnlocking, setDoorUnlocking] = useState(false);
@@ -769,7 +771,7 @@ export function ChapterFourScene({
             </div>
             <div className="max-h-[48vh] space-y-2 overflow-y-auto pr-1 font-serif text-base leading-relaxed sm:text-lg">
               <p className="font-serif text-lg italic text-amber-200">
-                Dear {resolvedName},
+                {tr(`Dear ${resolvedName},`)}
               </p>
               {CHAPTER_FOUR_LETTER_LINES.map((line, i) => (
                 <p
@@ -782,7 +784,7 @@ export function ChapterFourScene({
                         : "text-zinc-600 opacity-35"
                   }`}
                 >
-                  {line.text}
+                  {tr(line.text)}
                 </p>
               ))}
             </div>

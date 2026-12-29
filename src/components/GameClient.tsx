@@ -20,6 +20,7 @@ import {
 import { estimateReadingDurationMs } from "@/lib/audio/config";
 import { audioManager, type AudioSnapshot } from "@/lib/audio/manager";
 import { useGameStore } from "@/store/gameStore";
+import { useI18n } from "@/lib/i18n";
 import { AtmosphereBackdrop } from "./AtmosphereBackdrop";
 import { SnowOverlay } from "./SnowOverlay";
 import { GameDrawer } from "./GameDrawer";
@@ -89,6 +90,7 @@ export function GameClient() {
   const toggleSubtitles = useGameStore((s) => s.toggleSubtitles);
   const setDrawerTab = useGameStore((s) => s.setDrawerTab);
   const clearError = useGameStore((s) => s.clearError);
+  const { tr } = useI18n();
 
   const [sessionEntered, setSessionEntered] = useState(false);
   const [audioSnap, setAudioSnap] = useState<AudioSnapshot>(
@@ -432,7 +434,7 @@ export function GameClient() {
           <div className="inline-flex items-center gap-2 rounded-full border border-amber-600/45 bg-black/70 px-3.5 py-1.5 shadow-lg backdrop-blur-md">
             <Compass className="h-3.5 w-3.5 text-amber-400" />
             <span className="text-[11px] font-medium tracking-wide text-amber-50 sm:text-xs">
-              {displayedObjective}
+              {tr(displayedObjective)}
             </span>
           </div>
         </div>
@@ -710,14 +712,14 @@ export function GameClient() {
                     style={{ backgroundColor: captionToShow.accent ?? "#fbbf24" }}
                   />
                   <span style={{ color: captionToShow.accent ?? "#fbbf24" }}>
-                    {captionToShow.speaker}
+                    {tr(captionToShow.speaker)}
                   </span>
                   {activeLine?.speaker === "radio_voice" && radioFilterEnabled && (
                     <Radio className="h-3 w-3 text-amber-400/80" />
                   )}
                 </div>
                 <p className="text-xs leading-snug text-zinc-100 sm:text-sm">
-                  {captionToShow.text}
+                  {tr(captionToShow.text)}
                 </p>
               </div>
 

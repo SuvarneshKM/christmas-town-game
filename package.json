@@ -8,7 +8,13 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test",
+    "voices:estimate": "bun scripts/multilingual-voices.ts estimate",
+    "voices:sample:hi": "bun scripts/multilingual-voices.ts sample --lang=hi-IN",
+    "voices:sample:ml": "bun scripts/multilingual-voices.ts sample --lang=ml-IN",
+    "voices:generate:hi": "bun scripts/multilingual-voices.ts generate --lang=hi-IN",
+    "voices:generate:ml": "bun scripts/multilingual-voices.ts generate --lang=ml-IN",
+    "voices:verify": "bun scripts/multilingual-voices.ts verify"
   },
   "dependencies": {
     "howler": "^2.2.4",

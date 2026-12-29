@@ -17,6 +17,7 @@ import {
 } from "@/lib/audio/config";
 
 export type DrawerTab = "inventory" | "evidence" | "trust" | "log" | null;
+export type LocaleCode = "en-IN" | "hi-IN" | "ml-IN";
 
 export const SAVE_STORAGE_KEY = "christmas-town-thirteenth-bell-save-v1";
 export const CURRENT_SAVE_VERSION = 2;
@@ -93,6 +94,7 @@ interface GameStoreState {
   mixer: MixerVolumes;
   radioFilterEnabled: boolean;
   showSubtitles: boolean;
+  language: LocaleCode;
   mixerOpen: boolean;
   drawerTab: DrawerTab;
   hasHydrated: boolean;
@@ -136,6 +138,7 @@ interface GameStoreState {
   resetMixer: () => void;
   setMixerOpen: (open: boolean) => void;
   toggleSubtitles: () => void;
+  setLanguage: (language: LocaleCode) => void;
   setDrawerTab: (tab: DrawerTab) => void;
   clearError: () => void;
   resetSave: () => void;
@@ -154,6 +157,7 @@ export const useGameStore = create<GameStoreState>()(
       mixer: { ...DEFAULT_MIXER_VOLUMES },
       radioFilterEnabled: true,
       showSubtitles: true,
+      language: "en-IN" as LocaleCode,
       mixerOpen: false,
       drawerTab: null,
       hasHydrated: false,
@@ -491,6 +495,19 @@ export const useGameStore = create<GameStoreState>()(
       toggleSubtitles: () =>
         set((state) => ({ showSubtitles: !state.showSubtitles })),
 
+      setLanguage: (language) => {
+        if (typeof window !== "undefined") {
+          try {
+            window.localStorage.setItem("christmas-town-language-v1", language);
+            document.documentElement.lang =
+              language === "hi-IN" ? "hi" : language === "ml-IN" ? "ml" : "en";
+          } catch {
+            // Ignore
+          }
+        }
+        set({ language });
+      },
+
       setDrawerTab: (tab) =>
         set((state) => ({
           drawerTab: state.drawerTab === tab ? null : tab,
@@ -521,6 +538,7 @@ export const useGameStore = create<GameStoreState>()(
         mixer: state.mixer,
         radioFilterEnabled: state.radioFilterEnabled,
         showSubtitles: state.showSubtitles,
+        language: state.language,
         playerName: state.playerName,
         chapterTwoCompleted: state.chapterTwoCompleted,
         chapterThreeCompleted: state.chapterThreeCompleted,
@@ -558,10 +576,18 @@ export const useGameStore = create<GameStoreState>()(
             ...DEFAULT_MIXER_VOLUMES,
             ...(data.mixer ?? {}),
           },
+          language:
+            data.language === "hi-IN" || data.language === "ml-IN" || data.language === "en-IN"
+              ? data.language
+              : "en-IN",
         };
       },
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);
+        if (typeof window !== "undefined" && state?.language) {
+          document.documentElement.lang =
+            state.language === "hi-IN" ? "hi" : state.language === "ml-IN" ? "ml" : "en";
+        }
       },
     },
   ),

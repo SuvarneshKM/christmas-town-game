@@ -2,6 +2,8 @@
 
 import { Howl, Howler } from "howler";
 import { computeEffectiveGain, type AudioChannel, type MixerVolumes } from "./config";
+import { getLocalizedDialogueUrl } from "./localizeAudio";
+import { useGameStore } from "@/store/gameStore";
 
 export interface OpeningTrackOptions {
   loop?: boolean;
@@ -184,8 +186,17 @@ export class OpeningAudioController {
     const baseVol = options.volume ?? 0.9;
     const targetVol = this.getTargetVolume(channel, baseVol);
 
+    // Resolve localized dialogue WAV path when Hindi or Malayalam is active,
+    // keeping original English `src` as a graceful fallback if missing.
+    const activeLocale =
+      channel === "dialogue" ? useGameStore.getState().language : "en-IN";
+    const resolvedSrc =
+      channel === "dialogue" ? getLocalizedDialogueUrl(src, activeLocale) : src;
+    const hasLocalizedFallback = resolvedSrc !== src;
+
     // Prevent overlapping duplicate instances of the same cue
     this.stop(src, 0);
+    if (hasLocalizedFallback) this.stop(resolvedSrc, 0);
 
     const entry = {
       howl: null as unknown as Howl,
@@ -212,7 +223,7 @@ export class OpeningAudioController {
     };
 
     const howl = new Howl({
-      src: [src],
+      src: [resolvedSrc],
       // Use HTML5 audio for looping beds, ambience, and 24kHz Sarvam WAV dialogue so
       // dialogue plays immediately without Web Audio decode quirks or silent AudioContext stalls.
       // Keep Web Audio API for short one-shot SFX (doors, footsteps, clicks).
@@ -222,7 +233,7 @@ export class OpeningAudioController {
       onend: () => {
         if (entry.stopped || this.disposed) return;
         if (process.env.NODE_ENV !== "production") {
-          console.debug(`[audio] end ${src}`);
+          console.debug(`[audio] end ${resolvedSrc}`);
         }
         finishOnce();
       },
@@ -232,7 +243,30 @@ export class OpeningAudioController {
           finishOnce();
           return;
         }
-        console.warn(`[audio] loaderror ${src}`, err);
+        // If a localized dialogue WAV is not yet generated, fall back seamlessly
+        // to the English recording while keeping translated subtitles visible.
+        if (hasLocalizedFallback && typeof Audio !== "undefined") {
+          if (process.env.NODE_ENV !== "production") {
+            console.info(
+              `[audio] localized clip missing (${resolvedSrc}); falling back to English (${src})`,
+            );
+          }
+          try {
+            const fallback = new Audio(src);
+            fallback.volume = Math.max(0, Math.min(1, targetVol));
+            fallback.addEventListener("ended", () => finishOnce(), { once: true });
+            fallback.addEventListener(
+              "error",
+              () => finishOnce("english fallback failed"),
+              { once: true },
+            );
+            void fallback.play().catch(() => finishOnce("english fallback play blocked"));
+            return;
+          } catch {
+            // Fall through
+          }
+        }
+        console.warn(`[audio] loaderror ${resolvedSrc}`, err);
         // For short non-looping SFX or dialogue, retry once with native HTMLAudioElement
         // if Howler fails on an active track.
         if (!options.loop && (channel === "sfx" || channel === "dialogue") && typeof Audio !== "undefined") {
@@ -300,7 +334,7 @@ export class OpeningAudioController {
       return Promise.resolve();
     }
 
-    const fallbackMs = options.fallbackTimeoutMs ?? 12_000;
+    const fallbackMs = options.fallbackTimeoutMs ?? 25_000;
 
     return new Promise((resolve) => {
       let settled = false;

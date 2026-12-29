@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import type { AudioChannel, MixerVolumes } from "@/lib/audio/config";
+import { LanguageSelector } from "./LanguageSelector";
 
 const CHANNELS: {
   key: AudioChannel;
@@ -89,6 +90,10 @@ export function AudioMixerPanel({
               >
                 <X className="h-4 w-4" />
               </button>
+            </div>
+
+            <div className="mt-3 border-b border-zinc-800/80 pb-3">
+              <LanguageSelector compact showAudioNote />
             </div>
 
             <div className="mt-3 flex items-center justify-between rounded-lg border border-zinc-800/80 bg-zinc-950/60 px-3 py-2 text-[11px]">

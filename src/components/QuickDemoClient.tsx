@@ -16,6 +16,8 @@ import {
 import { OpeningAudioController } from "@/lib/audio/openingCues";
 import { CHAPTER_FIVE_ASSETS } from "@/lib/audio/chapterFiveCues";
 import { CHAPTER_SIX_ASSETS } from "@/lib/audio/chapterSixCues";
+import { useI18n } from "@/lib/i18n";
+import { LanguageSelector } from "./LanguageSelector";
 import { RedManChatModal } from "./RedManChatModal";
 
 type DemoStep =
@@ -43,6 +45,7 @@ const STEP_IMAGES: Record<DemoStep, { src: string; alt: string }> = {
 
 export function QuickDemoClient() {
   const prefersReducedMotion = useReducedMotion();
+  const { tr } = useI18n();
   const [step, setStep] = useState<DemoStep>("intro");
   const [caption, setCaption] = useState<{ speaker: string; text: string; accent: string } | null>(null);
   const [muted, setMuted] = useState(false);
@@ -200,21 +203,21 @@ export function QuickDemoClient() {
         )}
 
         {step === "bellkeeper" && (
-          <DemoBtn label="Enter the Christmas Market" onClick={() => void go("market")} />
+          <DemoBtn label={tr("Enter the Christmas Market")} onClick={() => void go("market")} />
         )}
         {step === "market" && (
-          <DemoBtn label="Approach the Man in Red" onClick={() => void go("stranger")} />
+          <DemoBtn label={tr("Approach the Man in Red")} onClick={() => void go("stranger")} />
         )}
         {step === "stranger" && (
           <div className="flex flex-wrap justify-center gap-3">
-            <DemoBtn label="Look at his hands" onClick={() => void go("gift")} />
+            <DemoBtn label={tr("Look at his hands")} onClick={() => void go("gift")} />
             <button
               type="button"
               onClick={() => setChatOpen(true)}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-red-500/80 bg-black/80 px-5 py-2.5 text-xs font-medium text-red-100 backdrop-blur-md hover:bg-red-950/75"
             >
               <Mic className="h-4 w-4 text-red-300" />
-              Speak to him
+              {tr("Speak to him")}
             </button>
           </div>
         )}
@@ -226,7 +229,7 @@ export function QuickDemoClient() {
               className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-red-500/80 bg-black/80 px-5 py-2.5 text-xs font-medium text-zinc-50 backdrop-blur-md hover:bg-red-950/75"
             >
               <Gift className="h-4 w-4 text-amber-300" />
-              Open the gift
+              {tr("Open the Gift")}
             </button>
             <button
               type="button"
@@ -234,15 +237,15 @@ export function QuickDemoClient() {
               className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-emerald-500/80 bg-black/80 px-5 py-2.5 text-xs font-medium text-zinc-50 backdrop-blur-md hover:bg-emerald-950/75"
             >
               <ShieldX className="h-4 w-4 text-emerald-300" />
-              Refuse the gift
+              {tr("Refuse the gift")}
             </button>
           </div>
         )}
         {(step === "accept" || step === "refuse") && (
-          <DemoBtn label="Look toward the Clock Tower" onClick={() => void go("tower")} />
+          <DemoBtn label={tr("Look toward the Clock Tower")} onClick={() => void go("tower")} />
         )}
         {step === "tower" && (
-          <DemoBtn label="Continue" onClick={() => void go("cta")} />
+          <DemoBtn label={tr("Continue")} onClick={() => void go("cta")} />
         )}
 
         {step === "cta" && (
@@ -281,13 +284,16 @@ export function QuickDemoClient() {
       </main>
 
       {/* Minimal Subtitle */}
+      <div className="fixed left-4 top-4 z-30">
+        <LanguageSelector compact />
+      </div>
       {caption && (
         <div className="pointer-events-none fixed inset-x-0 bottom-6 z-30 flex justify-center px-4">
           <div className="max-w-lg rounded-2xl border border-zinc-800/80 bg-black/80 px-5 py-2.5 text-center shadow-2xl backdrop-blur-md">
             <p className="text-[10px] uppercase tracking-[0.2em]" style={{ color: caption.accent }}>
-              {caption.speaker}
+              {tr(caption.speaker)}
             </p>
-            <p className="mt-0.5 text-xs text-zinc-100 sm:text-sm">{caption.text}</p>
+            <p className="mt-0.5 text-xs text-zinc-100 sm:text-sm">{tr(caption.text)}</p>
           </div>
         </div>
       )}

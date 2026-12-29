@@ -23,6 +23,29 @@ body {
   overflow-x: hidden;
 }
 
+/* Indic Unicode typography & line-height adjustments */
+html[lang="hi"] body,
+html[lang="hi-IN"] body {
+  font-family: var(--font-noto-devanagari), var(--font-geist-sans), sans-serif;
+  line-height: 1.65;
+}
+
+html[lang="ml"] body,
+html[lang="ml-IN"] body {
+  font-family: var(--font-noto-malayalam), var(--font-geist-sans), sans-serif;
+  line-height: 1.7;
+}
+
+html[lang="hi"] .font-serif,
+html[lang="hi-IN"] .font-serif {
+  font-family: var(--font-noto-devanagari), var(--font-cormorant), serif;
+}
+
+html[lang="ml"] .font-serif,
+html[lang="ml-IN"] .font-serif {
+  font-family: var(--font-noto-malayalam), var(--font-cormorant), serif;
+}
+
 @keyframes snowfall {
   0% {
     transform: translate3d(0, -10vh, 0);
