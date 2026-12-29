@@ -9,8 +9,6 @@
 A cinematic, voice-first psychological horror game built for the **Sarvam Year-End Hackathon**.  
 **Created by Not Insect** · **Powered by Sarvam AI**
 
-[Play Live](https://www.christmastown.xyz/) · [Quick Demo](https://www.christmastown.xyz/demo)
-
 </div>
 
 ---
