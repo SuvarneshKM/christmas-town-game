@@ -17,6 +17,7 @@ import {
   CHAPTER_TWO_DIALOGUE_SUBTITLES,
   type ChapterTwoView,
 } from "@/lib/audio/chapterTwoCues";
+import { PLAYER_GIFT_TAG } from "@/data/player";
 
 export interface ChapterTwoTelemetry {
   tracks: { src: string; channel: string; volume: number; loop: boolean }[];
@@ -98,6 +99,9 @@ export function ChapterTwoScene({
   const [womanDone, setWomanDone] = useState(false);
   const [doorLocked, setDoorLocked] = useState(false);
   const [clockStopped, setClockStopped] = useState(false);
+  const [visitedTree, setVisitedTree] = useState(initialView !== "square");
+  const [visitedClock, setVisitedClock] = useState(initialView === "toy_shop" || initialView === "woman");
+  const [visitedPresent, setVisitedPresent] = useState(false);
 
   const audioRef = useRef<OpeningAudioController | null>(null);
   const timersRef = useRef<number[]>([]);
@@ -539,26 +543,58 @@ export function ChapterTwoScene({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, initialView]);
 
+  const stopWalkingSfx = useCallback((controller: OpeningAudioController | null) => {
+    if (!controller) return;
+    for (const src of [
+      CHAPTER_TWO_ASSETS.audio.snowFootsteps,
+      CHAPTER_TWO_ASSETS.audio.walkToTree,
+      CHAPTER_TWO_ASSETS.audio.walkToClock,
+      CHAPTER_TWO_ASSETS.audio.walkReturn,
+      CHAPTER_TWO_ASSETS.audio.walkToShop,
+    ]) {
+      controller.stop(src, 100);
+    }
+  }, []);
+
   const navigateWithSteps = useCallback(
     (nextView: ChapterTwoView, nextObjective: string) => {
       if (doorLocked || womanInProgressRef.current) return;
       interruptCurrentSpeech();
       const controller = audioRef.current;
       controller?.stop(CHAPTER_TWO_ASSETS.audio.clockTicking, 180);
-      controller?.play(CHAPTER_TWO_ASSETS.audio.snowFootsteps, {
-        channel: "sfx",
-        volume: 0.72,
-      });
+      stopWalkingSfx(controller);
+
+      const stepSrc =
+        nextView === "tree"
+          ? CHAPTER_TWO_ASSETS.audio.walkToTree
+          : nextView === "clock"
+            ? CHAPTER_TWO_ASSETS.audio.walkToClock
+            : nextView === "toy_shop"
+              ? CHAPTER_TWO_ASSETS.audio.walkToShop
+              : nextView === "square"
+                ? CHAPTER_TWO_ASSETS.audio.walkReturn
+                : null;
+
+      if (stepSrc) {
+        controller?.play(stepSrc, {
+          loop: false,
+          channel: "sfx",
+          volume: 0.72,
+        });
+      }
+      if (nextView === "tree") setVisitedTree(true);
       setView(nextView);
       onObjectiveChange(nextObjective);
     },
-    [doorLocked, interruptCurrentSpeech, onObjectiveChange],
+    [doorLocked, interruptCurrentSpeech, onObjectiveChange, stopWalkingSfx],
   );
 
   const handleInspectPresent = useCallback(() => {
     if (doorLocked || womanInProgressRef.current) return;
     const controller = audioRef.current;
     interruptCurrentSpeech();
+    stopWalkingSfx(controller); // No walking sound for nearby gift
+    setVisitedPresent(true);
     setView("present");
     onDiscoverEvidence("mysterious_present_note");
 
@@ -586,13 +622,20 @@ export function ChapterTwoScene({
         emitTelemetry(controller);
       }
     })();
-  }, [doorLocked, emitTelemetry, interruptCurrentSpeech, onCaption, onDiscoverEvidence, speakClip]);
+  }, [doorLocked, emitTelemetry, interruptCurrentSpeech, onCaption, onDiscoverEvidence, speakClip, stopWalkingSfx]);
 
   const handleInspectClock = useCallback(() => {
     if (doorLocked || womanInProgressRef.current) return;
     const controller = audioRef.current;
     interruptCurrentSpeech();
+    stopWalkingSfx(controller);
+    controller?.play(CHAPTER_TWO_ASSETS.audio.walkToClock, {
+      loop: false,
+      channel: "sfx",
+      volume: 0.72,
+    });
     setClockStopped(false);
+    setVisitedClock(true);
     setView("clock");
     onDiscoverEvidence("frozen_clock_1147");
 
@@ -632,14 +675,27 @@ export function ChapterTwoScene({
         emitTelemetry(controller);
       }
     })();
-  }, [doorLocked, emitTelemetry, interruptCurrentSpeech, onCaption, onDiscoverEvidence, speakClip, wait]);
+  }, [doorLocked, emitTelemetry, interruptCurrentSpeech, onCaption, onDiscoverEvidence, speakClip, stopWalkingSfx, wait]);
 
   const handleApproachToyShop = useCallback(() => {
     if (doorLocked || womanInProgressRef.current) return;
+    if (!visitedTree || !visitedClock) {
+      const missing =
+        !visitedTree && !visitedClock
+          ? "Check the Christmas tree and clock tower first."
+          : !visitedTree
+            ? "Inspect the Christmas tree before entering the shop."
+            : "Inspect the clock tower before entering the shop.";
+      onObjectiveChange(missing);
+      onCaption("Locked", missing, "#fbbf24");
+      return;
+    }
     const controller = audioRef.current;
     interruptCurrentSpeech();
+    stopWalkingSfx(controller);
     setView("toy_shop");
-    controller?.play(CHAPTER_TWO_ASSETS.audio.snowFootsteps, {
+    controller?.play(CHAPTER_TWO_ASSETS.audio.walkToShop, {
+      loop: false,
       channel: "sfx",
       volume: 0.72,
     });
@@ -654,7 +710,7 @@ export function ChapterTwoScene({
     } else if (womanDone) {
       onObjectiveChange("Find the Toymaker.");
     }
-  }, [doorLocked, interruptCurrentSpeech, onObjectiveChange, runWomanConversation, wait, womanDone]);
+  }, [doorLocked, interruptCurrentSpeech, onCaption, onObjectiveChange, runWomanConversation, stopWalkingSfx, visitedClock, visitedTree, wait, womanDone]);
 
   const handleEnterToyShop = useCallback(() => {
     if (doorLocked || womanInProgressRef.current) return;
@@ -686,7 +742,8 @@ export function ChapterTwoScene({
   }, [doorLocked, interruptCurrentSpeech, onCaption, onChapterComplete]);
 
   const plate = VIEW_IMAGES[view];
-  const tagText = playerName?.trim() ? playerName.trim() : "To You";
+  const tagText = playerName?.trim() ? `To ${playerName.trim()}` : PLAYER_GIFT_TAG;
+  const shopUnlocked = visitedTree && visitedClock;
 
   return (
     <div className="relative h-full w-full flex-1 overflow-hidden bg-black select-none">
@@ -835,25 +892,30 @@ export function ChapterTwoScene({
           <HotspotButton
             x={24}
             y={52}
-            label="Toy Shop"
+            label={shopUnlocked ? "Toy Shop" : "Toy Shop (Locked)"}
             icon={<DoorOpen className="h-5 w-5" />}
-            accent="amber"
+            accent={shopUnlocked ? "amber" : "zinc"}
             onClick={handleApproachToyShop}
           />
           <HotspotButton
             x={61}
             y={43}
-            label="Christmas Tree"
+            label={visitedTree ? "Christmas Tree ✓" : "Christmas Tree"}
             icon={<Trees className="h-5 w-5" />}
-            accent="zinc"
+            accent={visitedTree ? "amber" : "zinc"}
             onClick={() =>
-              navigateWithSteps("tree", "Find someone who can help repair your car.")
+              navigateWithSteps(
+                "tree",
+                visitedClock
+                  ? "Approach the Toy Shop"
+                  : "Inspect the Clock Tower",
+              )
             }
           />
           <HotspotButton
             x={61}
             y={67}
-            label="Presents"
+            label={visitedPresent ? "Presents ✓" : "Presents"}
             icon={<Gift className="h-5 w-5" />}
             accent="zinc"
             onClick={handleInspectPresent}
@@ -861,7 +923,7 @@ export function ChapterTwoScene({
           <HotspotButton
             x={82.5}
             y={28}
-            label="Clock Tower"
+            label={visitedClock ? "Clock Tower ✓" : "Clock Tower"}
             icon={<Clock className="h-5 w-5" />}
             accent="red"
             onClick={handleInspectClock}

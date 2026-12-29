@@ -63,7 +63,7 @@ import {
 } from "./ChapterTwoScene";
 import { ChapterThreeScene } from "./ChapterThreeScene";
 import { ChapterFourScene } from "./ChapterFourScene";
-import { ChapterFiveScene } from "./ChapterFiveScene";
+import { ChapterFiveScene, type ChapterFiveDebugSnapshot } from "./ChapterFiveScene";
 import { ChapterSixScene } from "./ChapterSixScene";
 import { ChapterSevenScene } from "./ChapterSevenScene";
 import { useGameStore } from "@/store/gameStore";
@@ -89,6 +89,8 @@ export function DevToolsClient({
   const [ch4Caption, setCh4Caption] = useState("");
   const [ch5PreviewView, setCh5PreviewView] = useState<ChapterFiveView | null>(null);
   const [ch5Caption, setCh5Caption] = useState("");
+  const [ch5Debug, setCh5Debug] = useState<ChapterFiveDebugSnapshot | null>(null);
+  const [ch5ResetKey, setCh5ResetKey] = useState(0);
   const [ch6PreviewView, setCh6PreviewView] = useState<ChapterSixView | null>(null);
   const [ch6Caption, setCh6Caption] = useState("");
   const [ch6Muted, setCh6Muted] = useState(false);
@@ -1078,36 +1080,64 @@ export function DevToolsClient({
                   </button>
                 ))}
                 {ch5PreviewView && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCh5PreviewView(null);
-                      setCh5Caption("");
-                    }}
-                    className="rounded-md border border-red-900/70 bg-red-950/40 px-2.5 py-1 text-[11px] text-red-200"
-                  >
-                    Close
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCh5Caption("");
+                        setCh5Debug(null);
+                        setCh5ResetKey((k) => k + 1);
+                      }}
+                      className="rounded-md border border-amber-700/70 bg-amber-950/40 px-2.5 py-1 text-[11px] text-amber-200"
+                    >
+                      Reset Ch 5
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCh5PreviewView(null);
+                        setCh5Caption("");
+                        setCh5Debug(null);
+                      }}
+                      className="rounded-md border border-red-900/70 bg-red-950/40 px-2.5 py-1 text-[11px] text-red-200"
+                    >
+                      Close
+                    </button>
+                  </>
                 )}
               </div>
 
               {ch5PreviewView && (
-                <div className="relative h-80 w-full overflow-hidden rounded-lg border border-zinc-800 bg-black">
-                  <ChapterFiveScene
-                    key={ch5PreviewView}
-                    active
-                    initialView={ch5PreviewView}
-                    mixer={{ ...mixer, master: ch2Volume }}
-                    audioMuted={false}
-                    onDiscoverEvidence={recordEvidence}
-                    onCaption={(speaker, text) =>
-                      setCh5Caption(text ? `${speaker}: ${text}` : "")
-                    }
-                    onObjectiveChange={() => {}}
-                  />
-                  {ch5Caption && (
-                    <div className="pointer-events-none absolute inset-x-3 bottom-2 z-30 rounded bg-black/80 px-2.5 py-1 text-center text-[11px] text-zinc-100">
-                      {ch5Caption}
+                <div className="space-y-2">
+                  <div className="relative h-80 w-full overflow-hidden rounded-lg border border-zinc-800 bg-black">
+                    <ChapterFiveScene
+                      key={`${ch5PreviewView}-${ch5ResetKey}`}
+                      active
+                      initialView={ch5PreviewView}
+                      mixer={{ ...mixer, master: ch2Volume }}
+                      audioMuted={false}
+                      onDiscoverEvidence={recordEvidence}
+                      onCaption={(speaker, text) =>
+                        setCh5Caption(text ? `${speaker}: ${text}` : "")
+                      }
+                      onObjectiveChange={() => {}}
+                      onDebugChange={setCh5Debug}
+                    />
+                    {ch5Caption && (
+                      <div className="pointer-events-none absolute inset-x-3 bottom-2 z-30 rounded bg-black/80 px-2.5 py-1 text-center text-[11px] text-zinc-100">
+                        {ch5Caption}
+                      </div>
+                    )}
+                  </div>
+                  {ch5Debug && (
+                    <div className="grid gap-1 rounded-lg border border-sky-900/60 bg-black/70 p-2.5 font-mono text-[10px] text-zinc-300 sm:grid-cols-2">
+                      <div><span className="text-sky-400">Scene:</span> {ch5Debug.view}</div>
+                      <div><span className="text-sky-400">Dialogue:</span> {ch5Debug.dialogueId ?? "none"}</div>
+                      <div className="sm:col-span-2"><span className="text-sky-400">Objective:</span> {ch5Debug.objective}</div>
+                      <div className="sm:col-span-2"><span className="text-sky-400">Available:</span> {ch5Debug.availableInteractions.join(", ") || "none"}</div>
+                      <div className="sm:col-span-2"><span className="text-sky-400">Completed:</span> {ch5Debug.completedInteractions.join(", ") || "none"}</div>
+                      <div className="sm:col-span-2"><span className="text-sky-400">Active audio:</span> {ch5Debug.activeAudio.join(", ") || "none"}</div>
+                      <div className="sm:col-span-2"><span className="text-amber-400">Blockers:</span> {ch5Debug.blockers.join(", ") || "none"}</div>
                     </div>
                   )}
                 </div>

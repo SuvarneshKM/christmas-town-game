@@ -66,6 +66,9 @@ export function ChapterThreeScene({
   const [keyReady, setKeyReady] = useState(initialView === "key_table");
   const [keyTaken, setKeyTaken] = useState(hasBrassKey);
   const [exitReady, setExitReady] = useState(hasBrassKey);
+  const [inspectedMiniatureTown, setInspectedMiniatureTown] = useState(false);
+  const [inspectedFigurineShelf, setInspectedFigurineShelf] = useState(false);
+  const [scarePlayed, setScarePlayed] = useState(false);
   const [boxClosed, setBoxClosed] = useState(initialView === "music_closed");
 
   const audioRef = useRef<OpeningAudioController | null>(null);
@@ -96,49 +99,6 @@ export function ChapterThreeScene({
       muffledCtxRef.current = null;
     }
   }, []);
-
-  const playMuffledMusicBox = useCallback(async () => {
-    if (mutedRef.current || typeof window === "undefined") return;
-    stopMuffledMusicBox();
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return;
-
-    try {
-      const ctx = new AudioCtx();
-      muffledCtxRef.current = ctx;
-      const res = await fetch(CHAPTER_THREE_ASSETS.audio.musicBox);
-      if (!res.ok) return;
-      const arr = await res.arrayBuffer();
-      const decoded = await ctx.decodeAudioData(arr);
-      if (!mountedRef.current) return;
-
-      const source = ctx.createBufferSource();
-      source.buffer = decoded;
-      source.loop = true;
-
-      // Strong low-pass muffling simulating sound trapped inside closed wood
-      const filter = ctx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.value = 390;
-      filter.Q.value = 1.6;
-
-      const gain = ctx.createGain();
-      const target = Math.max(0.05, mixerRef.current.master * mixerRef.current.ambience * 0.28);
-      gain.gain.setValueAtTime(0.001, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(target, ctx.currentTime + 1.1);
-
-      source.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-      muffledSourceRef.current = source;
-      source.start();
-    } catch {
-      // Gracefully ignore decode errors
-    }
-  }, [stopMuffledMusicBox]);
 
   useEffect(() => {
     mixerRef.current = mixer;
@@ -397,10 +357,22 @@ export function ChapterThreeScene({
     [boxClosed, onObjectiveChange],
   );
 
+  const getWorkshopObjective = useCallback(
+    (mini: boolean, shelf: boolean, closed: boolean) => {
+      const done = (mini ? 1 : 0) + (shelf ? 1 : 0) + (closed ? 1 : 0);
+      return done >= 3 ? "Speak to the Toymaker" : `Investigate the workshop — ${done}/3`;
+    },
+    [],
+  );
+
   const handleInspectMiniature = useCallback(() => {
     if (conversationLockRef.current || exitLockRef.current) return;
     const controller = audioRef.current;
-    navigateWithWoodSteps("miniature");
+    setInspectedMiniatureTown(true);
+    navigateWithWoodSteps(
+      "miniature",
+      getWorkshopObjective(true, inspectedFigurineShelf, boxClosed),
+    );
     onDiscoverEvidence("miniature_car_clue");
     if (!controller || visitedRef.current.has("miniature")) return;
     visitedRef.current.add("miniature");
@@ -414,12 +386,16 @@ export function ChapterThreeScene({
         controller.setDucking(1, 500);
       }
     })();
-  }, [navigateWithWoodSteps, onCaption, onDiscoverEvidence, speak, wait]);
+  }, [boxClosed, getWorkshopObjective, inspectedFigurineShelf, navigateWithWoodSteps, onCaption, onDiscoverEvidence, speak, wait]);
 
   const handleInspectShelf = useCallback(() => {
     if (conversationLockRef.current || exitLockRef.current) return;
     const controller = audioRef.current;
-    navigateWithWoodSteps("shelf");
+    setInspectedFigurineShelf(true);
+    navigateWithWoodSteps(
+      "shelf",
+      getWorkshopObjective(inspectedMiniatureTown, true, boxClosed),
+    );
     onDiscoverEvidence("girl_figurine_clue");
     controller?.play(CHAPTER_THREE_ASSETS.audio.figurineMovement, {
       channel: "sfx",
@@ -437,7 +413,7 @@ export function ChapterThreeScene({
         controller.setDucking(1, 500);
       }
     })();
-  }, [navigateWithWoodSteps, onCaption, onDiscoverEvidence, speak, wait]);
+  }, [boxClosed, getWorkshopObjective, inspectedMiniatureTown, navigateWithWoodSteps, onCaption, onDiscoverEvidence, speak, wait]);
 
   const handleCloseMusicBox = useCallback(() => {
     if (boxClosed || conversationLockRef.current || exitLockRef.current) return;
@@ -446,31 +422,91 @@ export function ChapterThreeScene({
     setBoxClosed(true);
     setView("music_closed");
     onDiscoverEvidence("music_box_supernatural");
+    onObjectiveChange(
+      getWorkshopObjective(inspectedMiniatureTown, inspectedFigurineShelf, true),
+    );
+
+    if (scarePlayed) return;
+    setScarePlayed(true);
+    conversationLockRef.current = true;
     genRef.current += 1;
     const gen = genRef.current;
 
     void (async () => {
-      controller.stop(CHAPTER_THREE_ASSETS.audio.musicBox, 80);
+      // 1–3. Play lid closing sound & fade music box melody over 500ms
+      controller.stop(CHAPTER_THREE_ASSETS.audio.musicBox, 500);
       await controller.playAndWait(CHAPTER_THREE_ASSETS.audio.musicBoxClose, {
         channel: "sfx",
         volume: 0.95,
         fallbackTimeoutMs: 3500,
       });
-      if (!mountedRef.current || genRef.current !== gen) return;
-
-      // Two seconds of chilling silence -> muffled melody resumes inside closed box
-      await wait(2000);
-      if (!mountedRef.current || genRef.current !== gen) return;
-
-      await playMuffledMusicBox();
-      await wait(550);
-      await speak(controller, CHAPTER_THREE_SUBTITLES.playerBox, gen, 200);
-      if (genRef.current === gen) {
-        onCaption("", "", "#94a3b8");
-        controller.setDucking(1, 500);
+      if (!mountedRef.current || genRef.current !== gen) {
+        conversationLockRef.current = false;
+        return;
       }
+
+      // 4–5. Reduce workshop ambience & hold ~800ms silence
+      controller.setTrackVolume(CHAPTER_THREE_ASSETS.audio.workshopAmbience, 0.14, 400);
+      await wait(800);
+      if (!mountedRef.current || genRef.current !== gen) {
+        conversationLockRef.current = false;
+        return;
+      }
+
+      // 6. Subtle floorboard creak behind the player
+      await controller.playAndWait(CHAPTER_THREE_ASSETS.audio.woodenFloorCreak, {
+        channel: "sfx",
+        volume: 0.78,
+        fallbackTimeoutMs: 3000,
+      });
+      if (!mountedRef.current || genRef.current !== gen) {
+        conversationLockRef.current = false;
+        return;
+      }
+
+      // 7. Toymaker speaks from behind
+      await speak(
+        controller,
+        CHAPTER_THREE_SUBTITLES.toymakerScareStop,
+        gen,
+        300,
+      );
+      if (!mountedRef.current || genRef.current !== gen) {
+        conversationLockRef.current = false;
+        return;
+      }
+
+      // 8. Slowly reveal Toymaker facing the player
+      setView("toymaker_facing");
+      await wait(650);
+      if (!mountedRef.current || genRef.current !== gen) {
+        conversationLockRef.current = false;
+        return;
+      }
+
+      // 9. Ethan responds
+      await speak(
+        controller,
+        CHAPTER_THREE_SUBTITLES.playerScareStanding,
+        gen,
+        250,
+      );
+      if (!mountedRef.current || genRef.current !== gen) {
+        conversationLockRef.current = false;
+        return;
+      }
+
+      // 10–11. Return to workshop view & restore ambience without restarting music box
+      onCaption("", "", "#94a3b8");
+      controller.setDucking(1, 500);
+      controller.setTrackVolume(CHAPTER_THREE_ASSETS.audio.workshopAmbience, 0.36, 700);
+      setView("working");
+      onObjectiveChange(
+        getWorkshopObjective(inspectedMiniatureTown, inspectedFigurineShelf, true),
+      );
+      conversationLockRef.current = false;
     })();
-  }, [boxClosed, onCaption, onDiscoverEvidence, playMuffledMusicBox, speak, wait]);
+  }, [boxClosed, getWorkshopObjective, inspectedFigurineShelf, inspectedMiniatureTown, onCaption, onDiscoverEvidence, onObjectiveChange, scarePlayed, speak, wait]);
 
   const handlePickupKey = useCallback(() => {
     if (keyTaken || !keyReady) return;
@@ -601,22 +637,63 @@ export function ChapterThreeScene({
       {/* Workshop Exploration Hotspots */}
       {(view === "working" || view === "interior") && (
         <>
-          <Hotspot x={22} y={56} label="Miniature Town" icon={<MapPin className="h-5 w-5" />} onClick={handleInspectMiniature} />
-          <Hotspot x={38} y={38} label="Figurine Shelf" icon={<Sparkles className="h-5 w-5" />} onClick={handleInspectShelf} />
+          <Hotspot
+            x={22}
+            y={56}
+            label={inspectedMiniatureTown ? "Miniature Town ✓" : "Miniature Town"}
+            accent={inspectedMiniatureTown ? "amber" : "zinc"}
+            icon={<MapPin className="h-5 w-5" />}
+            onClick={handleInspectMiniature}
+          />
+          <Hotspot
+            x={38}
+            y={38}
+            label={inspectedFigurineShelf ? "Figurine Shelf ✓" : "Figurine Shelf"}
+            accent={inspectedFigurineShelf ? "amber" : "zinc"}
+            icon={<Sparkles className="h-5 w-5" />}
+            onClick={handleInspectShelf}
+          />
           <Hotspot
             x={76}
             y={54}
-            label="Music Box"
+            label={boxClosed ? "Music Box ✓" : "Music Box"}
+            accent={boxClosed ? "amber" : "zinc"}
             icon={<Disc3 className="h-5 w-5" />}
-            onClick={() => navigateWithWoodSteps(boxClosed ? "music_closed" : "music_open", boxClosed ? "It's still playing..." : "Close the music box or return")}
+            onClick={() =>
+              navigateWithWoodSteps(
+                boxClosed ? "music_closed" : "music_open",
+                boxClosed
+                  ? getWorkshopObjective(inspectedMiniatureTown, inspectedFigurineShelf, true)
+                  : "Close the music box or return",
+              )
+            }
           />
           <Hotspot
             x={54}
             y={52}
-            label="Workbench"
+            label={
+              inspectedMiniatureTown && inspectedFigurineShelf && boxClosed
+                ? "Speak to the Toymaker"
+                : "Workbench"
+            }
             accent="amber"
             icon={<Hammer className="h-5 w-5" />}
-            onClick={() => audioRef.current && void runWorkbenchSequence(audioRef.current, false)}
+            onClick={() => {
+              if (!inspectedMiniatureTown || !inspectedFigurineShelf || !boxClosed) {
+                onCaption(
+                  "Ethan",
+                  "Something in this workshop feels familiar. I should look around first.",
+                  "#e2e8f0",
+                );
+                onObjectiveChange(
+                  getWorkshopObjective(inspectedMiniatureTown, inspectedFigurineShelf, boxClosed),
+                );
+                return;
+              }
+              if (audioRef.current) {
+                void runWorkbenchSequence(audioRef.current, false);
+              }
+            }}
           />
         </>
       )}

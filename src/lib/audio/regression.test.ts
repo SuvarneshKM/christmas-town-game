@@ -35,8 +35,8 @@ describe("Regression — Chapter 1 -> Chapter 2 Progression & Non-Blocking Clues
   });
 
   it("keeps Chapter 1 and Chapter 2 asset manifests cleanly separated and mapped", () => {
-    expect(Object.keys(OPENING_ASSETS.audio).length).toBe(14);
-    expect(Object.keys(CHAPTER_TWO_ASSETS.audio).length).toBe(10);
+    expect(Object.keys(OPENING_ASSETS.audio).length).toBe(20);
+    expect(Object.keys(CHAPTER_TWO_ASSETS.audio).length).toBe(14);
     expect(Object.keys(CHAPTER_TWO_ASSETS.dialogue).length).toBe(14);
     expect(CHAPTER_TWO_DIALOGUE_SUBTITLES.womanGreeting.src).toBe(
       CHAPTER_TWO_ASSETS.dialogue.womanGreeting,

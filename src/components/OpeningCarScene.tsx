@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { DoorOpen, FileText, KeyRound, Mail } from "lucide-react";
+import { DoorOpen, KeyRound } from "lucide-react";
 import type { ResolvedChoice } from "@/lib/sceneforge";
 import type { MixerVolumes } from "@/lib/audio/config";
 import {
@@ -330,32 +330,73 @@ export function OpeningCarScene({
       });
       if (cancelledRef.current) return;
 
-      // 13. Moment of silence before revealing the mysterious figure
+      // 13. Moment of silence -> tension bed -> figure reveal + impact -> flicker + electrical crackle -> disappear whoosh -> 0.6s silence -> restore wind
       setPhase("silence");
-      await wait(1350);
+      controller.setTrackVolume(OPENING_ASSETS.audio.cabinWind, 0.22, 600);
+      await wait(900);
+      if (cancelledRef.current) return;
+
+      controller.play(OPENING_ASSETS.audio.figureTension, {
+        loop: true,
+        channel: "ambience",
+        volume: 0.34,
+        fadeInMs: 650,
+      });
+      await wait(450);
       if (cancelledRef.current) return;
 
       setPhase("figure_appears");
-      await wait(2900);
+      controller.play(OPENING_ASSETS.audio.figureImpact, {
+        loop: false,
+        channel: "sfx",
+        volume: 0.36,
+      });
+      await wait(2400);
       if (cancelledRef.current) return;
 
-      // Flicker headlights -> transition to figure-disappears.webp
+      // Flicker headlights synchronized with electrical crackling
       setPhase("flicker");
-      const flashSteps = [130, 110, 160, 120, 150];
-      for (let i = 0; i < flashSteps.length; i += 1) {
-        setHeadlightFlash(i % 2 === 0);
-        await wait(flashSteps[i]);
-        if (cancelledRef.current) return;
+      controller.play(OPENING_ASSETS.audio.headlightFlicker, {
+        loop: false,
+        channel: "sfx",
+        volume: 0.42,
+      });
+      if (prefersReducedMotion) {
+        setHeadlightFlash(true);
+        await wait(280);
+      } else {
+        const flashSteps = [130, 110, 160, 120, 220];
+        for (let i = 0; i < flashSteps.length; i += 1) {
+          setHeadlightFlash(i % 2 === 0);
+          await wait(flashSteps[i]);
+          if (cancelledRef.current) return;
+        }
       }
+      if (cancelledRef.current) return;
+
+      // Remove figure during darkness with subtle disappearance sound
+      setHeadlightFlash(true);
+      setPhase("figure_disappears");
+      controller.play(OPENING_ASSETS.audio.figureDisappear, {
+        loop: false,
+        channel: "sfx",
+        volume: 0.42,
+      });
+      controller.stop(OPENING_ASSETS.audio.figureTension, 550);
+      await wait(180);
+      if (cancelledRef.current) return;
 
       setHeadlightFlash(false);
-      setPhase("figure_disappears");
+      await wait(620); // ~0.6s near silence
+      if (cancelledRef.current) return;
+
+      controller.setTrackVolume(OPENING_ASSETS.audio.cabinWind, 0.52, 900);
       onObjectiveChange("Exit the car");
       actionLockRef.current = "none";
     })();
-  }, [phase, onCaption, onObjectiveChange, wait]);
+  }, [phase, onCaption, onObjectiveChange, prefersReducedMotion, wait]);
 
-  // Steps 14–17: Door open -> crossfade cabin-wind to outside-wind -> snow-footsteps -> town-entrance + church-bell
+  // Steps 14–17: 0.0s door open -> 0.5s outside wind -> 1.0s two boot steps out (car-step-out.mp3) -> 2.0s door close -> 2.5s short walk -> 4.5s town entrance
   const handleExitCar = useCallback(() => {
     if (phase !== "figure_disappears" || actionLockRef.current !== "none") return;
     const controller = audioRef.current;
@@ -363,47 +404,72 @@ export function OpeningCarScene({
     actionLockRef.current = "exit";
 
     void (async () => {
-      // 14. Play car-door-open.mp3
+      // 0.0s — Single door open sound
       setPhase("exiting_door");
       onObjectiveChange("Stepping outside");
       onCaption("", "", "#94a3b8");
-      await controller.playAndWait(OPENING_ASSETS.audio.carDoorOpen, {
+      controller.play(OPENING_ASSETS.audio.carDoorOpen, {
+        loop: false,
         channel: "sfx",
-        volume: 0.95,
-        fallbackTimeoutMs: 5500,
+        volume: 0.9,
       });
+      await wait(500);
       if (cancelledRef.current) return;
 
-      // 15. Crossfade cabin wind into outside wind
+      // 0.5s — Outside winter wind fades in continuously
       controller.crossfade(
         OPENING_ASSETS.audio.cabinWind,
         OPENING_ASSETS.audio.outsideWind,
-        { loop: true, channel: "ambience", volume: 0.62 },
-        1400,
+        { loop: true, channel: "ambience", volume: 0.6 },
+        1100,
       );
-
-      // 16. Play snow-footsteps.mp3 during walking transition
-      setPhase("walking");
-      await controller.playAndWait(OPENING_ASSETS.audio.snowFootsteps, {
-        channel: "sfx",
-        volume: 0.92,
-        fallbackTimeoutMs: 8500,
-      });
+      await wait(500);
       if (cancelledRef.current) return;
 
-      // 17. Play church-bell.mp3 at the town entrance
+      // 1.0s — Two heavy boots landing on crunchy snow (car-step-out.mp3, separate cue so never stopped prematurely)
+      controller.play(OPENING_ASSETS.audio.carStepOut, {
+        loop: false,
+        channel: "sfx",
+        volume: 0.94,
+      });
+      await wait(1000);
+      if (cancelledRef.current) return;
+
+      // 2.0s — Single car door close sound
+      controller.play(OPENING_ASSETS.audio.carDoorClose, {
+        loop: false,
+        channel: "sfx",
+        volume: 0.88,
+      });
+      await wait(500);
+      if (cancelledRef.current) return;
+
+      // 2.5s — Short walking sequence toward town (2.0s with gentle fade-out)
+      setPhase("walking");
+      controller.play(OPENING_ASSETS.audio.snowFootsteps, {
+        loop: false,
+        channel: "sfx",
+        volume: 0.85,
+      });
+      await wait(1550);
+      if (cancelledRef.current) return;
+
+      controller.stop(OPENING_ASSETS.audio.snowFootsteps, 420);
+      await wait(450);
+      if (cancelledRef.current) return;
+
+      // 4.5s — Arrive at Christmas Town entrance
       setPhase("town_entrance");
       onObjectiveChange("Enter Christmas Town");
       controller.play(OPENING_ASSETS.audio.churchBell, {
+        loop: false,
         channel: "bells",
-        volume: 0.95,
+        volume: 0.92,
       });
     })();
-  }, [phase, onCaption, onObjectiveChange]);
+  }, [phase, onCaption, onObjectiveChange, wait]);
 
   const plate = PHASE_PLATES[phase];
-  const plaqueChoice = choices.find((c) => c.choice.id === "inspect_plaque");
-  const mailChoice = choices.find((c) => c.choice.id === "check_maildrop");
   const gateChoice = choices.find((c) => c.choice.id === "follow_tracks");
 
   const cameraAnimate = prefersReducedMotion
@@ -510,61 +576,25 @@ export function OpeningCarScene({
         </button>
       )}
 
-      {/* Hotspot 3: Town Entrance choices wired straight to SceneForge */}
+      {/* Town Entrance: only "Enter Christmas Town" positioned along the entrance road */}
       {phase === "town_entrance" && (
-        <>
-          {plaqueChoice?.available && (
-            <button
-              type="button"
-              onClick={() => onSelectChoice(plaqueChoice.choice.id)}
-              style={{ left: "24%", top: "54%" }}
-              className="group absolute z-20 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5 focus:outline-none"
-            >
-              <span className="flex h-11 w-11 items-center justify-center rounded-full border border-zinc-300/70 bg-black/65 text-zinc-100 backdrop-blur-md transition group-hover:scale-110 group-hover:border-amber-400">
-                <FileText className="h-4 w-4" />
-              </span>
-              <span className="rounded-full border border-zinc-700/80 bg-black/80 px-2.5 py-0.5 text-[10px] uppercase tracking-[0.15em] text-zinc-100">
-                Welcome Plaque
-              </span>
-            </button>
-          )}
-
-          {mailChoice?.available && (
-            <button
-              type="button"
-              onClick={() => onSelectChoice(mailChoice.choice.id)}
-              style={{ left: "76%", top: "56%" }}
-              className="group absolute z-20 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5 focus:outline-none"
-            >
-              <span className="flex h-11 w-11 items-center justify-center rounded-full border border-zinc-300/70 bg-black/65 text-zinc-100 backdrop-blur-md transition group-hover:scale-110 group-hover:border-amber-400">
-                <Mail className="h-4 w-4" />
-              </span>
-              <span className="rounded-full border border-zinc-700/80 bg-black/80 px-2.5 py-0.5 text-[10px] uppercase tracking-[0.15em] text-zinc-100">
-                Mail Drop
-              </span>
-            </button>
-          )}
-
-          {gateChoice?.available && (
-            <button
-              type="button"
-              onClick={() => onSelectChoice(gateChoice.choice.id)}
-              style={{ left: "50%", top: "48%" }}
-              className="group absolute z-20 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-2 focus:outline-none"
-            >
-              <motion.span
-                animate={prefersReducedMotion ? {} : { scale: [1, 1.09, 1] }}
-                transition={{ duration: 2.2, repeat: Infinity }}
-                className="flex h-14 w-14 items-center justify-center rounded-full border border-amber-400/90 bg-black/70 text-amber-100 shadow-[0_0_36px_rgba(245,158,11,0.5)] backdrop-blur-md transition group-hover:scale-110"
-              >
-                <DoorOpen className="h-6 w-6" />
-              </motion.span>
-              <span className="rounded-full border border-amber-700/70 bg-black/85 px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-amber-100">
-                Enter Christmas Town
-              </span>
-            </button>
-          )}
-        </>
+        <button
+          type="button"
+          onClick={() => onSelectChoice(gateChoice?.choice.id ?? "follow_tracks")}
+          style={{ left: "50%", top: "60%" }}
+          className="group absolute z-20 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-2 focus:outline-none"
+        >
+          <motion.span
+            animate={prefersReducedMotion ? {} : { scale: [1, 1.09, 1] }}
+            transition={{ duration: 2.2, repeat: Infinity }}
+            className="flex h-14 w-14 items-center justify-center rounded-full border border-amber-400/90 bg-black/70 text-amber-100 shadow-[0_0_36px_rgba(245,158,11,0.5)] backdrop-blur-md transition group-hover:scale-110"
+          >
+            <DoorOpen className="h-6 w-6" />
+          </motion.span>
+          <span className="rounded-full border border-amber-700/70 bg-black/85 px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-amber-100">
+            Enter Christmas Town
+          </span>
+        </button>
       )}
     </div>
   );

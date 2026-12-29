@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DEFAULT_SARVAM_CONFIG, synthesizeSpeech } from "@/lib/sarvam/client";
+import { sanitizeSpeechText } from "@/lib/sarvam/sanitizeSpeech";
 
 const SCRIPT_PATH = path.join(
   process.cwd(),
@@ -40,79 +41,80 @@ interface DeliveryConfig {
 }
 
 function getDelivery(line: ScriptLine): DeliveryConfig {
+  const plain = sanitizeSpeechText(line.text, { keepSupportedTags: false });
   switch (line.id) {
     // Clockmaker
     case "door-01":
-      return { spokenText: `<sigh>${line.text}`, pace: 0.9, pitch: -0.02, loudness: 0.92 };
+      return { spokenText: plain, pace: 0.9, pitch: -0.02, loudness: 0.92 };
     case "slam-01":
-      return { spokenText: `<sad>${line.text}`, pace: 0.91, pitch: -0.02, loudness: 0.95 };
+      return { spokenText: plain, pace: 0.91, pitch: -0.02, loudness: 0.95 };
     case "room-01":
-      return { spokenText: line.text, pace: 0.91, pitch: -0.01, loudness: 0.94 };
+      return { spokenText: plain, pace: 0.91, pitch: -0.01, loudness: 0.94 };
     case "father-02":
-      return { spokenText: `<sad>${line.text}`, pace: 0.87, pitch: -0.02, loudness: 0.92 };
+      return { spokenText: plain, pace: 0.87, pitch: -0.02, loudness: 0.92 };
     case "father-03":
-      return { spokenText: `<whisper>${line.text}`, pace: 0.88, pitch: -0.02, loudness: 0.88 };
+      return { spokenText: plain, pace: 0.88, pitch: -0.02, loudness: 0.88 };
     case "portrait-01":
-      return { spokenText: `<happy>She made me sit still for that picture. <pause> The longest minute of my life.`, pace: 0.91, pitch: -0.01, loudness: 0.94 };
+      return { spokenText: "She made me sit still for that picture. The longest minute of my life.", pace: 0.91, pitch: -0.01, loudness: 0.94 };
     case "girl-03":
-      return { spokenText: `<whisper>${line.text}`, pace: 0.9, pitch: -0.02, loudness: 0.92 };
+      return { spokenText: plain, pace: 0.9, pitch: -0.02, loudness: 0.92 };
     case "photo-01":
-      return { spokenText: line.text, pace: 0.91, pitch: -0.01, loudness: 0.95 };
+      return { spokenText: plain, pace: 0.91, pitch: -0.01, loudness: 0.95 };
     case "restored-01":
-      return { spokenText: `<surprised>${line.text}`, pace: 0.96, pitch: 0.01, loudness: 0.98 };
+      return { spokenText: plain, pace: 0.96, pitch: 0.01, loudness: 0.98 };
     case "choice-01":
-      return { spokenText: `<sad>Please. <pause> Let me see her again.`, pace: 0.89, pitch: -0.01, loudness: 0.98 };
+      return { spokenText: "Please. Let me see her again.", pace: 0.89, pitch: -0.01, loudness: 0.98 };
     case "truth-03":
-      return { spokenText: `<sigh>${line.text}`, pace: 0.89, pitch: -0.02, loudness: 0.94 };
+      return { spokenText: plain, pace: 0.89, pitch: -0.02, loudness: 0.94 };
     case "truth-04":
-      return { spokenText: `<pause>${line.text}`, pace: 0.92, pitch: -0.02, loudness: 1.02 };
+      return { spokenText: plain, pace: 0.92, pitch: -0.02, loudness: 1.02 };
 
     // Player
     case "door-02":
-      return { spokenText: `<confused>${line.text}`, pace: 0.95, pitch: 0, loudness: 0.95 };
+      return { spokenText: plain, pace: 0.95, pitch: 0, loudness: 0.95 };
     case "father-01":
-      return { spokenText: line.text, pace: 0.92, pitch: 0, loudness: 0.92 };
+      return { spokenText: plain, pace: 0.92, pitch: 0, loudness: 0.92 };
     case "watch-01":
-      return { spokenText: `<surprised>Eleven forty-seven. <pause> That's when my car stopped.`, pace: 0.94, pitch: 0, loudness: 0.97 };
+      return { spokenText: "Eleven forty-seven. That's when my car stopped.", pace: 0.94, pitch: 0, loudness: 0.97 };
     case "road-01":
-      return { spokenText: `<fear>Wait. <pause> The engine was still running.`, pace: 0.94, pitch: 0.01, loudness: 0.96 };
+      return { spokenText: "Wait. The engine was still running.", pace: 0.94, pitch: 0.01, loudness: 0.96 };
     case "girl-01":
-      return { spokenText: `<sad>I saw her. <pause> I was afraid to stop.`, pace: 0.89, pitch: -0.01, loudness: 0.94 };
+      return { spokenText: "I saw her. I was afraid to stop.", pace: 0.89, pitch: -0.01, loudness: 0.94 };
     case "girl-02":
-      return { spokenText: `<sad>${line.text}`, pace: 0.88, pitch: -0.02, loudness: 0.92 };
+      return { spokenText: plain, pace: 0.88, pitch: -0.02, loudness: 0.92 };
     case "letter-01":
-      return { spokenText: `My handwriting. <pause> I've been trying to tell myself for twelve nights.`, pace: 0.93, pitch: 0, loudness: 0.96 };
+      return { spokenText: "My handwriting. I've been trying to tell myself for twelve nights.", pace: 0.93, pitch: 0, loudness: 0.96 };
     case "timepiece-01":
-      return { spokenText: `Eleven forty-seven. <pause> I remember what I did.`, pace: 0.93, pitch: -0.01, loudness: 0.98 };
+      return { spokenText: "Eleven forty-seven. I remember what I did.", pace: 0.93, pitch: -0.01, loudness: 0.98 };
     case "truth-01":
-      return { spokenText: `<sad>She needed my help. <pause> I kept driving. <pause> I'm sorry.`, pace: 0.9, pitch: -0.01, loudness: 0.96 };
+      return { spokenText: "She needed my help. I kept driving. I'm sorry.", pace: 0.9, pitch: -0.01, loudness: 0.96 };
     case "truth-02":
-      return { spokenText: line.text, pace: 0.91, pitch: -0.01, loudness: 0.95 };
+      return { spokenText: plain, pace: 0.91, pitch: -0.01, loudness: 0.95 };
     case "loop-01":
-      return { spokenText: `<sad>${line.text}`, pace: 0.89, pitch: -0.02, loudness: 0.9 };
+      return { spokenText: plain, pace: 0.89, pitch: -0.02, loudness: 0.9 };
     case "chance-01":
-      return { spokenText: `<fear>There she is. <pause> I can still stop.`, pace: 1.03, pitch: 0.01, loudness: 1.02 };
+      return { spokenText: "There she is. I can still stop.", pace: 1.03, pitch: 0.01, loudness: 1.02 };
 
     // Man in Red
     case "twelve-01":
-      return { spokenText: `<happy>${line.text}`, pace: 0.92, pitch: -0.02, loudness: 0.96 };
+      return { spokenText: plain, pace: 0.92, pitch: -0.02, loudness: 0.96 };
     case "forget-01":
-      return { spokenText: `<happy>${line.text}`, pace: 0.9, pitch: -0.02, loudness: 0.96 };
+      return { spokenText: plain, pace: 0.9, pitch: -0.02, loudness: 0.96 };
 
     // Daughter
     case "choice-02":
-      return { spokenText: line.text, pace: 0.93, pitch: 0.02, loudness: 0.95 };
+      return { spokenText: plain, pace: 0.93, pitch: 0.02, loudness: 0.95 };
     case "reunion-01":
-      return { spokenText: `<happy>Dad. <pause> It's snowing.`, pace: 0.94, pitch: 0.02, loudness: 0.96 };
+      return { spokenText: "Dad. It's snowing.", pace: 0.94, pitch: 0.02, loudness: 0.96 };
     case "stop-01":
-      return { spokenText: `<sigh>${line.text}`, pace: 0.93, pitch: 0.02, loudness: 0.96 };
+      return { spokenText: plain, pace: 0.93, pitch: 0.02, loudness: 0.96 };
 
     // Radio
     case "home-01":
-      return { spokenText: `Merry Christmas... <pause> and thank you.`, pace: 0.92, pitch: -0.01, loudness: 0.96 };
+      return { spokenText: "Merry Christmas... and thank you.", pace: 0.92, pitch: -0.01, loudness: 0.96 };
 
     default:
-      return { spokenText: line.text, pace: 0.94, pitch: 0, loudness: 0.96 };
+      return { spokenText: plain, pace: 0.94, pitch: 0, loudness: 0.96 };
   }
 }
 

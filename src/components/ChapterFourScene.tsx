@@ -19,6 +19,7 @@ import {
   CHAPTER_FOUR_LETTER_LINES,
   type ChapterFourView,
 } from "@/lib/audio/chapterFourCues";
+import { PLAYER_GIFT_TAG, PLAYER_NAME } from "@/data/player";
 import { CombinationLockPuzzle } from "./CombinationLockPuzzle";
 
 const VIEW_IMAGES: Record<ChapterFourView, { src: string; alt: string }> = {
@@ -66,6 +67,12 @@ export function ChapterFourScene({
   const [view, setView] = useState<ChapterFourView>(initialView);
   const [doorAttempted, setDoorAttempted] = useState(false);
   const [doorUnlocking, setDoorUnlocking] = useState(false);
+  const [mailboxDiscovered, setMailboxDiscovered] = useState(
+    initialView === "mailbox_locked" || initialView === "mailbox_open" || initialView === "letter",
+  );
+  const [nameplateInspected, setNameplateInspected] = useState(
+    initialView === "mailbox_open" || initialView === "letter",
+  );
   const [clockStopped, setClockStopped] = useState(false);
   const [letterLineIdx, setLetterLineIdx] = useState<number>(-1);
   const [flashbackSrc, setFlashbackSrc] = useState<string | null>(null);
@@ -411,17 +418,25 @@ export function ChapterFourScene({
   }, [onCaption, wait]);
 
   const handleInspectMailbox = useCallback(() => {
-    const controller = audioRef.current;
+    setMailboxDiscovered(true);
     setView("mailbox_locked");
+    onObjectiveChange(
+      nameplateInspected ? "Unlock your private mailbox" : "Inspect the mailbox nameplate",
+    );
+  }, [nameplateInspected, onObjectiveChange]);
+
+  const handleInspectNameplate = useCallback(() => {
+    const controller = audioRef.current;
+    setNameplateInspected(true);
     onObjectiveChange("Unlock your private mailbox");
     if (!controller || visitedRef.current.has("mailbox")) return;
     visitedRef.current.add("mailbox");
     genRef.current += 1;
     const gen = genRef.current;
     void (async () => {
-      await wait(300);
+      await wait(220);
       if (!mountedRef.current || genRef.current !== gen) return;
-      onCaption("You", "How do they know my name?", "#e2e8f0");
+      onCaption(PLAYER_NAME, "How do they know my name?", "#e2e8f0");
       await controller.playAndWait(CHAPTER_FOUR_ASSETS.dialogue.mailbox, {
         channel: "dialogue",
         volume: 1,
@@ -466,7 +481,8 @@ export function ChapterFourScene({
   }, [onChapterComplete]);
 
   const plate = VIEW_IMAGES[view];
-  const displayName = playerName?.trim() ? playerName.trim() : "To You";
+  const resolvedName = playerName?.trim() ? playerName.trim() : PLAYER_NAME;
+  const nameplateText = playerName?.trim() ? `To ${playerName.trim()}` : PLAYER_GIFT_TAG;
 
   return (
     <div className="relative h-full w-full flex-1 overflow-hidden bg-black select-none">
@@ -549,48 +565,91 @@ export function ChapterFourScene({
 
       <div aria-hidden="true" className="vignette-overlay pointer-events-none absolute inset-0" />
 
-      {/* Exterior -> Approach Door */}
+      {/* Exterior -> Approach Post Office (3-4 short footsteps) */}
       {view === "exterior" && (
         <Hotspot
           x={50}
           y={54}
-          label="Approach Door"
+          label="Approach Post Office"
           accent="amber"
           icon={<DoorOpen className="h-5 w-5" />}
-          onClick={() => setView("door")}
+          onClick={() => {
+            audioRef.current?.play(CHAPTER_FOUR_ASSETS.audio.snowFootsteps, {
+              channel: "sfx",
+              volume: 0.72,
+            });
+            setView("door");
+            onObjectiveChange("Enter the Post Office");
+          }}
         />
       )}
 
-      {/* Locked Door -> Try Handle / Use Brass Key */}
+      {/* Locked Door -> Progressive: Try Handle first, then Use Brass Key */}
       {view === "door" && (
         <>
-          <Hotspot
-            x={50}
-            y={52}
-            label={doorAttempted ? "Locked" : "Try Door"}
-            accent="zinc"
-            icon={<Lock className="h-5 w-5" />}
-            onClick={handleTryLockedDoor}
-          />
+          {!doorAttempted && (
+            <Hotspot
+              x={50}
+              y={52}
+              label="Try Door"
+              accent="zinc"
+              icon={<Lock className="h-5 w-5" />}
+              onClick={handleTryLockedDoor}
+            />
+          )}
           {doorAttempted && hasBrassKey && (
             <Hotspot
               x={50}
-              y={70}
+              y={58}
               label="Use Brass Key"
               accent="amber"
               icon={<KeyRound className="h-5 w-5" />}
               onClick={handleUseBrassKey}
             />
           )}
+          {doorAttempted && !hasBrassKey && (
+            <Hotspot
+              x={50}
+              y={52}
+              label="Locked — Requires Brass Key"
+              accent="zinc"
+              icon={<Lock className="h-5 w-5" />}
+              onClick={handleTryLockedDoor}
+            />
+          )}
         </>
       )}
 
-      {/* Interior Hotspots */}
+      {/* Interior — Progressive contextual actions (no 3 competing primary buttons) */}
       {view === "interior" && (
         <>
-          <Hotspot x={16} y={46} label="Mail Shelf" icon={<Mail className="h-5 w-5" />} onClick={handleInspectShelf} />
-          <Hotspot x={76} y={24} label="Wall Clock" icon={<Clock className="h-5 w-5" />} accent="red" onClick={handleInspectClock} />
-          <Hotspot x={91} y={44} label="Private Mailbox" icon={<Lock className="h-5 w-5" />} accent="amber" onClick={handleInspectMailbox} />
+          <Hotspot
+            x={82}
+            y={46}
+            label={mailboxDiscovered ? "Private Mailbox" : "Discover Mailbox"}
+            icon={<Lock className="h-5 w-5" />}
+            accent="amber"
+            onClick={handleInspectMailbox}
+          />
+          {mailboxDiscovered && (
+            <Hotspot
+              x={72}
+              y={22}
+              label="Wall Clock"
+              icon={<Clock className="h-5 w-5" />}
+              accent="red"
+              onClick={handleInspectClock}
+            />
+          )}
+          {mailboxDiscovered && (
+            <Hotspot
+              x={16}
+              y={46}
+              label="Mail Shelf"
+              icon={<Mail className="h-5 w-5" />}
+              onClick={handleInspectShelf}
+            />
+          )}
         </>
       )}
 
@@ -625,11 +684,30 @@ export function ChapterFourScene({
         </>
       )}
 
-      {/* Combination Lock Puzzle (1147) */}
-      {view === "mailbox_locked" && (
+      {/* Brass Nameplate ("To Ethan") -> Combination Lock Puzzle (1147) */}
+      {view === "mailbox_locked" && !nameplateInspected && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center px-4">
-          <p className="mb-3 rounded-full border border-zinc-700 bg-black/80 px-3 py-1 font-serif text-sm italic text-amber-200">
-            Nameplate: {displayName}
+          <div className="rounded-lg border border-amber-500/70 bg-gradient-to-b from-[#6e5224]/95 via-[#4b3615]/95 to-[#2b1e0a]/95 px-8 py-3 shadow-[0_8px_32px_rgba(0,0,0,0.75)]">
+            <p className="font-serif text-lg tracking-[0.14em] text-amber-100 drop-shadow">
+              {nameplateText}
+            </p>
+          </div>
+          <div className="mt-6">
+            <button
+              type="button"
+              onClick={handleInspectNameplate}
+              className="min-h-[44px] rounded-full border border-amber-400/90 bg-black/80 px-6 py-2.5 text-xs font-medium uppercase tracking-[0.18em] text-amber-100 shadow-[0_0_24px_rgba(245,158,11,0.35)] backdrop-blur-md transition hover:scale-105 hover:bg-amber-950/60 touch-manipulation"
+            >
+              Inspect Nameplate
+            </button>
+          </div>
+        </div>
+      )}
+
+      {view === "mailbox_locked" && nameplateInspected && (
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center px-4">
+          <p className="mb-3 rounded border border-amber-600/65 bg-gradient-to-b from-[#5d441d]/95 to-[#2f210c]/95 px-5 py-1.5 font-serif text-sm tracking-[0.12em] text-amber-100 shadow-lg">
+            {nameplateText}
           </p>
           <CombinationLockPuzzle
             onDigitChange={() =>
@@ -667,7 +745,7 @@ export function ChapterFourScene({
         <div className="absolute inset-0 z-20 flex items-center justify-center px-4 py-16">
           <div className="w-full max-w-xl rounded-2xl border border-amber-900/60 bg-[#120d09]/88 p-6 text-zinc-100 shadow-2xl backdrop-blur-md space-y-4">
             <div className="flex items-center justify-between border-b border-amber-900/40 pb-2 text-[11px] uppercase tracking-[0.22em] text-amber-300/80">
-              <span>{displayName}</span>
+              <span>{nameplateText}</span>
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -690,6 +768,9 @@ export function ChapterFourScene({
               </div>
             </div>
             <div className="max-h-[48vh] space-y-2 overflow-y-auto pr-1 font-serif text-base leading-relaxed sm:text-lg">
+              <p className="font-serif text-lg italic text-amber-200">
+                Dear {resolvedName},
+              </p>
               {CHAPTER_FOUR_LETTER_LINES.map((line, i) => (
                 <p
                   key={line.id}

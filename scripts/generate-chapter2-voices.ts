@@ -45,7 +45,7 @@ const CHAPTER2_LINES: LineSpec[] = [
     id: "ch2_player_n03_present",
     role: "player",
     filename: "player-n03-present.wav",
-    text: "<surprised>Wait... that's my name. How is that possible?",
+    text: "Ethan? That's my name... How does someone here know my name?",
   },
   {
     id: "ch2_player_n04_clock",

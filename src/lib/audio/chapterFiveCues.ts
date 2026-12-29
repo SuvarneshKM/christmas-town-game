@@ -15,10 +15,10 @@ export const CHAPTER_FIVE_ASSETS = {
   },
   audio: {
     outsideWind: "/audio/ambience/outside-wind.mp3",
-    snowFootsteps: "/audio/sfx/snow-footsteps.mp3",
+    snowFootsteps: "/audio/sfx/snow-footsteps.wav",
     churchAmbience: "/audio/ambience/church-ambience.mp3",
     churchDoorOpen: "/audio/sfx/church-door-open.mp3",
-    churchFootsteps: "/audio/sfx/church-footsteps.mp3",
+    churchFootsteps: "/audio/sfx/church-footsteps-short.wav",
     ropeMovement: "/audio/sfx/rope-movement.mp3",
     lanternDown: "/audio/sfx/lantern-down.mp3",
     gearTurn: "/audio/sfx/gear-turn.mp3",

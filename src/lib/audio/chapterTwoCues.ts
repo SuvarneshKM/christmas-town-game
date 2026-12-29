@@ -11,7 +11,11 @@ export const CHAPTER_TWO_ASSETS = {
     townAmbience: "/audio/ambience/town-ambience.mp3",
     christmasMusic: "/audio/ambience/christmas-music.mp3",
     clockTicking: "/audio/ambience/clock-ticking.mp3",
-    snowFootsteps: "/audio/sfx/snow-footsteps.mp3",
+    snowFootsteps: "/audio/sfx/snow-footsteps.wav",
+    walkToTree: "/audio/sfx/walk-to-tree.mp3",
+    walkToClock: "/audio/sfx/walk-to-clock.mp3",
+    walkReturn: "/audio/sfx/walk-return.mp3",
+    walkToShop: "/audio/sfx/walk-to-shop.mp3",
     presentInspect: "/audio/sfx/present-inspect.mp3",
     ravenCall: "/audio/sfx/raven-call.mp3",
     churchBell: "/audio/sfx/church-bell.mp3",
@@ -56,7 +60,7 @@ export const CHAPTER_TWO_DIALOGUE_SUBTITLES = {
   playerPresent: {
     speaker: "You",
     accent: "#fbbf24",
-    text: "Wait... that's my name. How is that possible?",
+    text: "Ethan? That's my name... How does someone here know my name?",
     src: CHAPTER_TWO_ASSETS.dialogue.playerPresent,
   },
   playerClock: {

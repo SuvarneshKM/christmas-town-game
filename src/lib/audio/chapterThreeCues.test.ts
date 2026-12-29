@@ -15,7 +15,7 @@ describe("Chapter 3 — The Toymaker Assets & Integration", () => {
     }
   });
 
-  it("verifies all Chapter 3 audio SFX, ambience, and all 24 Sarvam WAV dialogue files decode cleanly", () => {
+  it("verifies all Chapter 3 audio SFX, ambience, and all 26 Sarvam WAV dialogue files decode cleanly", () => {
     for (const [key, src] of Object.entries(CHAPTER_THREE_ASSETS.audio)) {
       const diskPath = path.join(process.cwd(), "public", src.slice(1));
       expect(existsSync(diskPath), `Missing audio "${key}": ${src}`).toBe(true);
@@ -31,7 +31,7 @@ describe("Chapter 3 — The Toymaker Assets & Integration", () => {
       expect(buf.subarray(8, 12).toString("ascii")).toBe("WAVE");
     }
 
-    expect(Object.keys(CHAPTER_THREE_SUBTITLES).length).toBe(24);
+    expect(Object.keys(CHAPTER_THREE_SUBTITLES).length).toBe(26);
   });
 
   it("registers all Chapter 3 optional and story evidence items in STORY_MANIFEST", () => {

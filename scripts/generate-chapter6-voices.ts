@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DEFAULT_SARVAM_CONFIG, synthesizeSpeech } from "@/lib/sarvam/client";
+import { sanitizeSpeechText } from "@/lib/sarvam/sanitizeSpeech";
 
 const SCRIPT_PATH = path.join(
   process.cwd(),
@@ -35,54 +36,55 @@ interface DeliveryConfig {
 }
 
 function getDelivery(line: ScriptLine): DeliveryConfig {
+  const plain = sanitizeSpeechText(line.text, { keepSupportedTags: false });
   switch (line.id) {
     // Player lines
     case "arrival":
-      return { spokenText: line.text, pace: 0.96, pitch: 0, loudness: 0.96 };
+      return { spokenText: plain, pace: 0.96, pitch: 0, loudness: 0.96 };
     case "steps":
-      return { spokenText: `<whisper>${line.text}`, pace: 0.93, pitch: -0.01, loudness: 0.9 };
+      return { spokenText: plain, pace: 0.93, pitch: -0.01, loudness: 0.9 };
     case "question":
-      return { spokenText: `<angry>${line.text}`, pace: 1.0, pitch: 0.01, loudness: 1.02 };
+      return { spokenText: plain, pace: 1.0, pitch: 0.01, loudness: 1.02 };
     case "warning":
-      return { spokenText: `<whisper>${line.text}`, pace: 0.92, pitch: -0.01, loudness: 0.88 };
+      return { spokenText: plain, pace: 0.92, pitch: -0.01, loudness: 0.88 };
     case "accept":
-      return { spokenText: `<confused>${line.text}`, pace: 0.95, pitch: 0, loudness: 0.96 };
+      return { spokenText: plain, pace: 0.95, pitch: 0, loudness: 0.96 };
     case "memory":
-      return { spokenText: `<gasp>I remember driving home. <pause> I remember... driving past this stall.`, pace: 0.92, pitch: 0.01, loudness: 0.98 };
+      return { spokenText: "I remember driving home. I remember... driving past this stall.", pace: 0.92, pitch: 0.01, loudness: 0.98 };
     case "refuse":
-      return { spokenText: line.text, pace: 0.95, pitch: -0.01, loudness: 1.02 };
+      return { spokenText: plain, pace: 0.95, pitch: -0.01, loudness: 1.02 };
     case "photo":
-      return { spokenText: line.text, pace: 0.99, pitch: 0.01, loudness: 1.02 };
+      return { spokenText: plain, pace: 0.99, pitch: 0.01, loudness: 1.02 };
     case "letter":
-      return { spokenText: `<fear>${line.text}`, pace: 0.95, pitch: 0, loudness: 0.98 };
+      return { spokenText: plain, pace: 0.95, pitch: 0, loudness: 0.98 };
     case "doubt":
-      return { spokenText: `<confused>${line.text}`, pace: 0.97, pitch: 0, loudness: 1.0 };
+      return { spokenText: plain, pace: 0.97, pitch: 0, loudness: 1.0 };
     case "prints":
-      return { spokenText: `<surprised>${line.text}`, pace: 0.95, pitch: 0, loudness: 0.98 };
+      return { spokenText: plain, pace: 0.95, pitch: 0, loudness: 0.98 };
     case "end":
-      return { spokenText: line.text, pace: 0.94, pitch: -0.01, loudness: 0.98 };
+      return { spokenText: plain, pace: 0.94, pitch: -0.01, loudness: 0.98 };
 
     // Man in Red lines: warm & welcoming -> amused -> cold menace -> distant resigned
     case "welcome":
-      return { spokenText: `<happy>${line.text}`, pace: 0.94, pitch: -0.01, loudness: 0.98 };
+      return { spokenText: plain, pace: 0.94, pitch: -0.01, loudness: 0.98 };
     case "wish":
-      return { spokenText: line.text, pace: 0.92, pitch: -0.02, loudness: 0.96 };
+      return { spokenText: plain, pace: 0.92, pitch: -0.02, loudness: 0.96 };
     case "offer":
-      return { spokenText: `<pause>${line.text}`, pace: 0.9, pitch: -0.02, loudness: 0.94 };
+      return { spokenText: plain, pace: 0.9, pitch: -0.02, loudness: 0.94 };
     case "response":
-      return { spokenText: `<pause><chuckle>That's a first.`, pace: 0.9, pitch: -0.02, loudness: 0.96 };
+      return { spokenText: "That's a first.", pace: 0.9, pitch: -0.02, loudness: 0.96 };
     case "lie":
-      return { spokenText: line.text, pace: 0.93, pitch: -0.02, loudness: 0.98 };
+      return { spokenText: plain, pace: 0.93, pitch: -0.02, loudness: 0.98 };
     case "answer":
-      return { spokenText: `<pause>${line.text}`, pace: 0.89, pitch: -0.03, loudness: 1.0 };
+      return { spokenText: plain, pace: 0.89, pitch: -0.03, loudness: 1.0 };
     case "call":
-      return { spokenText: `<whisper>${line.text}`, pace: 0.91, pitch: -0.02, loudness: 0.94 };
+      return { spokenText: plain, pace: 0.91, pitch: -0.02, loudness: 0.94 };
     case "back":
-      return { spokenText: `<whisper>${line.text}`, pace: 0.88, pitch: -0.02, loudness: 0.9 };
+      return { spokenText: plain, pace: 0.88, pitch: -0.02, loudness: 0.9 };
     case "tower":
-      return { spokenText: `<sigh>Go on, then. <pause> Ask him what happened.`, pace: 0.89, pitch: -0.03, loudness: 0.94 };
+      return { spokenText: "Go on, then. Ask him what happened.", pace: 0.89, pitch: -0.03, loudness: 0.94 };
     default:
-      return { spokenText: line.text, pace: 0.94, pitch: -0.01, loudness: 0.96 };
+      return { spokenText: plain, pace: 0.94, pitch: -0.01, loudness: 0.96 };
   }
 }
 

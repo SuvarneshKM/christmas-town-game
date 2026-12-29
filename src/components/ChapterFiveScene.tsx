@@ -106,6 +106,16 @@ const VIEW_HINTS: Partial<Record<ChapterFiveView, string>> = {
 
 type DialogueKey = keyof typeof CHAPTER_FIVE_ASSETS.dialogue;
 
+export interface ChapterFiveDebugSnapshot {
+  view: ChapterFiveView;
+  dialogueId: string | null;
+  objective: string;
+  availableInteractions: string[];
+  completedInteractions: string[];
+  activeAudio: string[];
+  blockers: string[];
+}
+
 export function ChapterFiveScene({
   active,
   mixer,
@@ -118,6 +128,7 @@ export function ChapterFiveScene({
   onObjectiveChange,
   onReplayReady,
   onChapterComplete,
+  onDebugChange,
 }: {
   active: boolean;
   mixer: MixerVolumes;
@@ -130,6 +141,7 @@ export function ChapterFiveScene({
   onObjectiveChange: (objective: string) => void;
   onReplayReady?: (fn: (() => void) | null) => void;
   onChapterComplete?: () => void;
+  onDebugChange?: (snapshot: ChapterFiveDebugSnapshot) => void;
 }) {
   const prefersReducedMotion = useReducedMotion();
   const [view, setView] = useState<ChapterFiveView>(initialView);
@@ -145,9 +157,18 @@ export function ChapterFiveScene({
   const [photoCollected, setPhotoCollected] = useState(false);
   const [photoDialoguePlayed, setPhotoDialoguePlayed] = useState(false);
   const [puzzleFrozen, setPuzzleFrozen] = useState(false);
+  const [stairsUnlocked, setStairsUnlocked] = useState(
+    initialView === "mechanism_awakes" ||
+      initialView === "stairs" ||
+      initialView === "mechanism" ||
+      initialView === "tower_interior" ||
+      initialView === "exit",
+  );
   const [busy, setBusy] = useState(false);
   const [exitReady, setExitReady] = useState(initialView === "exit");
   const [dialogueActive, setDialogueActive] = useState(false);
+  const [currentDialogueId, setCurrentDialogueId] = useState<string | null>(null);
+  const [currentObjective, setCurrentObjective] = useState("Enter the church");
   const [hasDialogueHistory, setHasDialogueHistory] = useState(false);
   const [showInactivityHint, setShowInactivityHint] = useState(false);
   const [interactionTick, setInteractionTick] = useState(0);
@@ -160,15 +181,20 @@ export function ChapterFiveScene({
   const onReplayReadyRef = useRef(onReplayReady);
   const onChapterCompleteRef = useRef(onChapterComplete);
   const onViewChangeRef = useRef(onViewChange);
+  const onDebugChangeRef = useRef(onDebugChange);
 
   useEffect(() => {
     onDiscoverEvidenceRef.current = onDiscoverEvidence;
     onSetFlagRef.current = onSetFlag;
     onCaptionRef.current = onCaption;
-    onObjectiveChangeRef.current = onObjectiveChange;
+    onObjectiveChangeRef.current = (obj: string) => {
+      setCurrentObjective(obj);
+      onObjectiveChange(obj);
+    };
     onReplayReadyRef.current = onReplayReady;
     onChapterCompleteRef.current = onChapterComplete;
     onViewChangeRef.current = onViewChange;
+    onDebugChangeRef.current = onDebugChange;
   });
 
   useEffect(() => {
@@ -303,7 +329,17 @@ export function ChapterFiveScene({
         const line = CHAPTER_FIVE_DIALOGUE_TEXT[key];
         const src = CHAPTER_FIVE_ASSETS.dialogue[key];
         activeDialogueSrcRef.current = src;
+        setCurrentDialogueId(key);
         onCaptionRef.current(line.speaker, line.text, line.accent);
+
+        // Preload the next dialogue recording while the current line plays
+        if (i + 1 < keys.length && typeof Audio !== "undefined") {
+          const nextSrc = CHAPTER_FIVE_ASSETS.dialogue[keys[i + 1]];
+          const preloadEl = new Audio();
+          preloadEl.preload = "auto";
+          preloadEl.src = nextSrc;
+          preloadEl.load();
+        }
 
         await controller.playAndWait(src, {
           volume: 0.96,
@@ -315,6 +351,7 @@ export function ChapterFiveScene({
         if (!mountedRef.current || genRef.current !== gen) {
           controller.setDucking(1.0);
           setDialogueActive(false);
+          setCurrentDialogueId(null);
           return false;
         }
         if (i < keys.length - 1 && pauseMs > 0) {
@@ -324,6 +361,7 @@ export function ChapterFiveScene({
 
       controller.setDucking(1.0);
       setDialogueActive(false);
+      setCurrentDialogueId(null);
       onCaptionRef.current("", "", "#94a3b8");
       return true;
     },
@@ -333,8 +371,9 @@ export function ChapterFiveScene({
   const runMechanismAwakes = useCallback(
     async (controller: OpeningAudioController, gen: number) => {
       stopMovementAudio(controller);
+      setStairsUnlocked(true);
       setView("mechanism_awakes");
-      onObjectiveChangeRef.current("Climb the bell tower");
+      onObjectiveChangeRef.current("Climb the bell tower.");
       controller.play(CHAPTER_FIVE_ASSETS.audio.mechanismRunning, {
         loop: true,
         volume: 0.16,
@@ -363,6 +402,7 @@ export function ChapterFiveScene({
       skipActionRef.current = () => {
         setBusy(false);
         setDialogueActive(false);
+        setStairsUnlocked(true);
         onCaptionRef.current("", "", "#94a3b8");
         const nextGen = ++genRef.current;
         void runMechanismAwakes(controller, nextGen);
@@ -378,12 +418,15 @@ export function ChapterFiveScene({
           "curse",
         ],
         gen,
-        480,
+        280,
       );
       setBusy(false);
+      // Always unlock staircase even if audio failed or was skipped
+      setStairsUnlocked(true);
+      onObjectiveChangeRef.current("Climb the bell tower.");
       if (!completed || !mountedRef.current || genRef.current !== gen) return;
       skipActionRef.current = null;
-      await wait(450);
+      await wait(350);
       if (!mountedRef.current || genRef.current !== gen) return;
       await runMechanismAwakes(controller, gen);
     },
@@ -784,14 +827,25 @@ export function ChapterFiveScene({
     setView("photograph");
     onObjectiveChangeRef.current("Examine the photograph");
 
+    // Play lantern placement sound once and wait 380ms before starting dialogue
     if (!photoRef.current) {
+      controller.play(CHAPTER_FIVE_ASSETS.audio.lanternDown, {
+        loop: false,
+        volume: 0.42,
+        channel: "sfx",
+      });
       setPhotoCollected(true);
       photoRef.current = true;
       onDiscoverEvidenceRef.current("clockmaker_photograph");
       onSetFlagRef.current?.("clockmakerPhoto", true);
     }
     if (metRef.current && !photoDialogueRef.current) {
+      await wait(380);
+      if (!mountedRef.current || genRef.current !== gen) return;
       await runPhotographConversation(controller, gen);
+    } else if (photoDialogueRef.current) {
+      setStairsUnlocked(true);
+      onObjectiveChangeRef.current("Climb the bell tower.");
     }
   };
 
@@ -803,24 +857,29 @@ export function ChapterFiveScene({
     setDialogueActive(false);
     onCaptionRef.current("", "", "#94a3b8");
     setView("interior");
-    onObjectiveChangeRef.current(
-      metRef.current ? "Inspect the church altar" : "Explore the church",
-    );
+    if (stairsUnlocked || (metRef.current && photoRef.current)) {
+      setStairsUnlocked(true);
+      onObjectiveChangeRef.current("Climb the bell tower.");
+    } else if (metRef.current) {
+      onObjectiveChangeRef.current("Inspect the church altar");
+    } else {
+      onObjectiveChangeRef.current("Inspect the bell rope");
+    }
   };
 
   const handleClimbStairs = async () => {
     markInteraction();
     const controller = audioRef.current;
-    if (!controller || busy) return;
+    if (!controller) return;
     clearTimers();
     stopActiveDialogue(controller);
     stopMovementAudio(controller);
     const gen = ++genRef.current;
-    setBusy(true);
+    setBusy(false);
     setView("stairs");
     onObjectiveChangeRef.current("Inspect the bell mechanism");
 
-    // Play staircase footsteps ONCE when climbing
+    // Play staircase footsteps ONCE when climbing (non-blocking)
     if (!playedStairsStepsRef.current) {
       playedStairsStepsRef.current = true;
       controller.play(CHAPTER_FIVE_ASSETS.audio.staircaseCreak, {
@@ -833,17 +892,17 @@ export function ChapterFiveScene({
     await wait(900);
     if (!mountedRef.current || genRef.current !== gen) return;
     stopMovementAudio(controller);
-    setBusy(false);
   };
 
   const handleEnterMechanism = async () => {
     markInteraction();
     const controller = audioRef.current;
-    if (!controller || busy) return;
+    if (!controller) return;
     clearTimers();
     stopActiveDialogue(controller);
     stopMovementAudio(controller);
     const gen = ++genRef.current;
+    setBusy(false);
     setView("mechanism");
     onObjectiveChangeRef.current("Align the three gears");
     controller.setTrackVolume(CHAPTER_FIVE_ASSETS.audio.mechanismRunning, 0.28);
@@ -949,6 +1008,75 @@ export function ChapterFiveScene({
     const gen = ++genRef.current;
     void playLines(controller, activeSequenceRef.current, gen, 420);
   };
+
+  // Emit live Chapter 5 debug snapshot for /dev
+  useEffect(() => {
+    if (!onDebugChangeRef.current) return;
+    const available: string[] = [];
+    if (view === "exterior") available.push("Approach church door");
+    if (view === "entrance") available.push("Open church door");
+    if (view === "interior") {
+      if (stairsUnlocked || (metBellkeeper && photoCollected)) {
+        available.push("Climb bell tower stairs");
+      } else if (metBellkeeper) {
+        available.push("Inspect altar");
+      } else {
+        available.push("Inspect the rope");
+      }
+    }
+    if (view === "bell_rope") available.push("Inspect the rope", "Back to nave");
+    if (view === "bellkeeper_emerges" && !busy) available.push("Speak with the Bellkeeper");
+    if (view === "bellkeeper_facing" && !busy) available.push("Examine the altar");
+    if (view === "altar") available.push(photoCollected ? "View photograph" : "Examine photograph", "Back to nave");
+    if (view === "photograph" && !busy) {
+      available.push(stairsUnlocked || metBellkeeper ? "Climb bell tower" : "Back — find the Bellkeeper");
+    }
+    if (view === "mechanism_awakes" && !busy) available.push("Climb bell tower stairs");
+    if (view === "stairs" && !busy) available.push("Inspect bell mechanism");
+    if (view === "mechanism") available.push("Align 3 gears");
+    if (view === "tower_interior" && exitReady) available.push("Flee the church");
+    if (view === "exit" && !busy) available.push("Find the man in red");
+
+    const completed: string[] = [];
+    if (ropeInspected) completed.push("ropeInspected");
+    if (metBellkeeper) completed.push("metBellkeeper");
+    if (photoCollected) completed.push("photoCollected");
+    if (photoDialoguePlayed) completed.push("photoDialoguePlayed");
+    if (stairsUnlocked) completed.push("stairsUnlocked");
+    if (puzzleFrozen) completed.push("puzzleSolved");
+    if (exitReady) completed.push("exitReady");
+
+    const blockers: string[] = [];
+    if (busy) blockers.push("busy=true");
+    if (dialogueActive) blockers.push(`dialogue=${currentDialogueId ?? "active"}`);
+    if (view === "interior" && !metBellkeeper && photoCollected) {
+      blockers.push("must meet Bellkeeper via bell rope");
+    }
+
+    const telemetry = audioRef.current?.getTelemetry();
+    onDebugChangeRef.current({
+      view,
+      dialogueId: currentDialogueId,
+      objective: currentObjective,
+      availableInteractions: available,
+      completedInteractions: completed,
+      activeAudio: telemetry?.tracks.map((t) => `${t.src} (${t.volume})`) ?? [],
+      blockers,
+    });
+  }, [
+    busy,
+    currentDialogueId,
+    currentObjective,
+    dialogueActive,
+    exitReady,
+    metBellkeeper,
+    photoCollected,
+    photoDialoguePlayed,
+    puzzleFrozen,
+    ropeInspected,
+    stairsUnlocked,
+    view,
+  ]);
 
   const currentImage = VIEW_IMAGES[view];
   const hintText = showInactivityHint ? VIEW_HINTS[view] : null;
@@ -1081,22 +1209,34 @@ export function ChapterFiveScene({
 
       {view === "interior" && (
         <>
-          <Hotspot
-            x="30%"
-            y="54%"
-            label={ropeInspected ? "Bell rope" : "Inspect the rope"}
-            icon={<Hand className="h-4 w-4 text-amber-300" />}
-            onClick={handleGoToBellRope}
-            disabled={busy}
-          />
-          <Hotspot
-            x="70%"
-            y="56%"
-            label={photoCollected ? "Altar" : "Inspect altar"}
-            icon={<Flame className="h-4 w-4 text-amber-300" />}
-            onClick={handleInspectAltar}
-            disabled={busy}
-          />
+          {(stairsUnlocked || (metBellkeeper && photoCollected)) ? (
+            <Hotspot
+              x="50%"
+              y="48%"
+              label="Climb bell tower stairs"
+              icon={<ArrowUpRight className="h-4 w-4 text-amber-300" />}
+              onClick={handleClimbStairs}
+              disabled={busy}
+            />
+          ) : metBellkeeper ? (
+            <Hotspot
+              x="70%"
+              y="56%"
+              label="Inspect altar"
+              icon={<Flame className="h-4 w-4 text-amber-300" />}
+              onClick={handleInspectAltar}
+              disabled={busy}
+            />
+          ) : (
+            <Hotspot
+              x="34%"
+              y="54%"
+              label="Inspect the rope"
+              icon={<Hand className="h-4 w-4 text-amber-300" />}
+              onClick={handleGoToBellRope}
+              disabled={busy}
+            />
+          )}
         </>
       )}
 
@@ -1155,13 +1295,23 @@ export function ChapterFiveScene({
       )}
 
       {view === "photograph" && !busy && (
-        <BackButton
-          onClick={handleReturnToNave}
-          label={metBellkeeper ? "Return to church" : "Back — find the Bellkeeper"}
-        />
+        stairsUnlocked || (metBellkeeper && photoCollected) ? (
+          <Hotspot
+            x="50%"
+            y="62%"
+            label="Climb bell tower"
+            icon={<ArrowUpRight className="h-4 w-4 text-amber-300" />}
+            onClick={handleClimbStairs}
+          />
+        ) : (
+          <BackButton
+            onClick={handleReturnToNave}
+            label={metBellkeeper ? "Return to church" : "Back — inspect the bell rope"}
+          />
+        )
       )}
 
-      {view === "mechanism_awakes" && !busy && (
+      {view === "mechanism_awakes" && (
         <Hotspot
           x="50%"
           y="58%"
@@ -1171,7 +1321,7 @@ export function ChapterFiveScene({
         />
       )}
 
-      {view === "stairs" && !busy && (
+      {view === "stairs" && (
         <Hotspot
           x="50%"
           y="46%"

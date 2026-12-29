@@ -421,13 +421,29 @@ class GameAudioManager {
     this.stopFilteredVoice();
 
     if (this.currentHowl) {
+      const howl = this.currentHowl;
+      this.currentHowl = null;
       try {
-        this.currentHowl.stop();
-        this.currentHowl.unload();
+        howl.stop();
+        if (howl.state() === "loading") {
+          // Defer unload until in-flight decodeAudioData settles so Howler
+          // does not clear _sounds and emit a false "Decoding audio data failed."
+          const finalize = () => {
+            try {
+              howl.stop();
+              howl.unload();
+            } catch {
+              // Ignore teardown failures in restricted browsers
+            }
+          };
+          howl.once("load", finalize);
+          howl.once("loaderror", finalize);
+        } else {
+          howl.unload();
+        }
       } catch {
         // Ignore teardown failures in restricted browsers
       }
-      this.currentHowl = null;
     }
 
     if (this.status === "playing" || this.status === "loading") {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Howl } from "howler";
+import { Howl, Howler } from "howler";
 import { computeEffectiveGain, type AudioChannel, type MixerVolumes } from "./config";
 
 export interface OpeningTrackOptions {
@@ -21,7 +21,13 @@ export interface OpeningTrackOptions {
 export class OpeningAudioController {
   private tracks = new Map<
     string,
-    { howl: Howl; channel: Exclude<AudioChannel, "master">; baseVol: number; loop: boolean }
+    {
+      howl: Howl;
+      channel: Exclude<AudioChannel, "master">;
+      baseVol: number;
+      loop: boolean;
+      stopped: boolean;
+    }
   >();
   private muted = false;
   private volumes: MixerVolumes | null = null;
@@ -165,6 +171,15 @@ export class OpeningAudioController {
   public play(src: string, options: OpeningTrackOptions = {}): Howl | null {
     if (typeof window === "undefined" || this.disposed) return null;
 
+    // Ensure Web Audio context is resumed after any user gesture / tab switch
+    try {
+      if (Howler.ctx && Howler.ctx.state === "suspended") {
+        void Howler.ctx.resume().catch(() => {});
+      }
+    } catch {
+      // Ignore AudioContext resume errors
+    }
+
     const channel = options.channel ?? "sfx";
     const baseVol = options.volume ?? 0.9;
     const targetVol = this.getTargetVolume(channel, baseVol);
@@ -172,15 +187,25 @@ export class OpeningAudioController {
     // Prevent overlapping duplicate instances of the same cue
     this.stop(src, 0);
 
+    const entry = {
+      howl: null as unknown as Howl,
+      channel,
+      baseVol,
+      loop: Boolean(options.loop),
+      stopped: false,
+    };
+
     let finished = false;
     const finishOnce = (errMsg?: string) => {
       if (finished) return;
       finished = true;
-      if (errMsg) {
+      if (errMsg && !entry.stopped && !this.disposed) {
         this.errors = [...this.errors.slice(-7), `${src}: ${errMsg}`];
       }
       if (!options.loop) {
-        this.tracks.delete(src);
+        if (this.tracks.get(src) === entry) {
+          this.tracks.delete(src);
+        }
         options.onEnd?.();
       }
       this.emitTelemetry();
@@ -188,15 +213,64 @@ export class OpeningAudioController {
 
     const howl = new Howl({
       src: [src],
-      html5: true,
+      // Use HTML5 audio for looping beds, ambience, and 24kHz Sarvam WAV dialogue so
+      // dialogue plays immediately without Web Audio decode quirks or silent AudioContext stalls.
+      // Keep Web Audio API for short one-shot SFX (doors, footsteps, clicks).
+      html5: Boolean(options.loop) || channel === "ambience" || channel === "dialogue",
       loop: Boolean(options.loop),
       volume: options.fadeInMs ? 0 : targetVol,
-      onend: () => finishOnce(),
-      onloaderror: () => finishOnce("load error"),
-      onplayerror: () => finishOnce("play blocked/error"),
+      onend: () => {
+        if (entry.stopped || this.disposed) return;
+        if (process.env.NODE_ENV !== "production") {
+          console.debug(`[audio] end ${src}`);
+        }
+        finishOnce();
+      },
+      onloaderror: (_id, err) => {
+        // Ignore teardown races on intentionally stopped tracks
+        if (entry.stopped || this.disposed) {
+          finishOnce();
+          return;
+        }
+        console.warn(`[audio] loaderror ${src}`, err);
+        // For short non-looping SFX or dialogue, retry once with native HTMLAudioElement
+        // if Howler fails on an active track.
+        if (!options.loop && (channel === "sfx" || channel === "dialogue") && typeof Audio !== "undefined") {
+          try {
+            const fallback = new Audio(src);
+            fallback.volume = Math.max(0, Math.min(1, targetVol));
+            fallback.addEventListener("ended", () => finishOnce(), { once: true });
+            fallback.addEventListener(
+              "error",
+              () => finishOnce("load error (html5 fallback failed)"),
+              { once: true },
+            );
+            void fallback.play().catch(() => finishOnce("play error (html5 fallback)"));
+            return;
+          } catch {
+            // Fall through to finishOnce below
+          }
+        }
+        finishOnce("load error");
+      },
+      onplayerror: (_id, err) => {
+        if (entry.stopped || this.disposed) {
+          finishOnce();
+          return;
+        }
+        if (process.env.NODE_ENV !== "production") {
+          console.warn(`[audio] playerror ${src}`, err);
+        }
+        finishOnce("play blocked/error");
+      },
     });
 
-    this.tracks.set(src, { howl, channel, baseVol, loop: Boolean(options.loop) });
+    if (process.env.NODE_ENV !== "production") {
+      console.debug(`[audio] start ${src} (loop=${Boolean(options.loop)}, vol=${targetVol.toFixed(2)})`);
+    }
+
+    entry.howl = howl;
+    this.tracks.set(src, entry);
     this.emitTelemetry();
 
     try {
@@ -260,9 +334,40 @@ export class OpeningAudioController {
     });
   }
 
+  private safeUnload(howl: Howl): void {
+    try {
+      // Never call unload() while Howler is still in state === "loading".
+      // Howler's unload() synchronously clears self._sounds = [], which causes
+      // its decodeAudioData success callback to fail `self._sounds.length > 0`
+      // and falsely emit "Decoding audio data failed." for completely valid audio.
+      if (howl.state() === "loading") {
+        howl.stop();
+        const finalize = () => {
+          try {
+            howl.stop();
+            howl.unload();
+          } catch {
+            // Ignore teardown failure
+          }
+        };
+        howl.once("load", finalize);
+        howl.once("loaderror", finalize);
+        return;
+      }
+      howl.stop();
+      howl.unload();
+    } catch {
+      // Ignore teardown failure
+    }
+  }
+
   public stop(src: string, fadeOutMs = 450): void {
     const entry = this.tracks.get(src);
     if (!entry) return;
+    entry.stopped = true;
+    if (process.env.NODE_ENV !== "production") {
+      console.debug(`[audio] stop ${src} (fade=${fadeOutMs}ms)`);
+    }
     this.tracks.delete(src);
     this.emitTelemetry();
 
@@ -271,16 +376,10 @@ export class OpeningAudioController {
         const currentVol = entry.howl.volume();
         entry.howl.fade(currentVol, 0, fadeOutMs);
         window.setTimeout(() => {
-          try {
-            entry.howl.stop();
-            entry.howl.unload();
-          } catch {
-            // Ignore teardown failure
-          }
+          this.safeUnload(entry.howl);
         }, fadeOutMs + 40);
       } else {
-        entry.howl.stop();
-        entry.howl.unload();
+        this.safeUnload(entry.howl);
       }
     } catch {
       // Ignore teardown failure
@@ -323,8 +422,15 @@ export const OPENING_ASSETS = {
     radioCutoff: "/audio/sfx/radio-cutoff.mp3",
     firstWhisper: "/audio/first-whisper.wav",
     carDoorOpen: "/audio/sfx/car-door-open.mp3",
-    snowFootsteps: "/audio/sfx/snow-footsteps.mp3",
+    carStepOut: "/audio/sfx/car-step-out.mp3",
+    carDoorClose: "/audio/sfx/car-door-close.mp3",
+    snowFootsteps: "/audio/sfx/snow-footsteps.wav",
     churchBell: "/audio/sfx/church-bell.mp3",
+    // Reused verified scare SFX (dedicated figure-*.mp3 files are not present in repo)
+    figureTension: "/audio/ambience/memory-rumble.mp3",
+    figureImpact: "/audio/sfx/tower-door-slam.mp3",
+    headlightFlicker: "/audio/sfx/electric-light-flicker.mp3",
+    figureDisappear: "/audio/sfx/memory-distortion.mp3",
   },
 } as const;
 

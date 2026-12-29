@@ -20,7 +20,7 @@ export const CHAPTER_FOUR_ASSETS = {
   },
   audio: {
     outsideWind: "/audio/ambience/outside-wind.mp3",
-    snowFootsteps: "/audio/sfx/snow-footsteps.mp3",
+    snowFootsteps: "/audio/sfx/walk-to-post-office.wav",
     postOfficeAmbience: "/audio/ambience/post-office-ambience.mp3",
     memoryRumble: "/audio/ambience/memory-rumble.mp3",
     clockTicking: "/audio/ambience/clock-ticking.mp3",

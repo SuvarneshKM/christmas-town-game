@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sanitizeSpeechText } from "./sanitizeSpeech";
 
 const SARVAM_TTS_ENDPOINT = "https://api.sarvam.ai/text-to-speech";
 
@@ -145,6 +146,7 @@ export async function synthesizeSpeech(
   }
 
   const input = parsed.data;
+  const cleanSpeechText = sanitizeSpeechText(input.text);
   const codec = input.outputAudioCodec ?? DEFAULT_SARVAM_CONFIG.outputAudioCodec;
   const fetchImpl = options?.fetchImpl ?? fetch;
   const timeoutMs = options?.timeoutMs ?? DEFAULT_SARVAM_CONFIG.timeoutMs;
@@ -152,7 +154,7 @@ export async function synthesizeSpeech(
 
   const payload: Record<string, unknown> = {
     model: DEFAULT_SARVAM_CONFIG.model,
-    text: input.text,
+    text: cleanSpeechText,
     language_code: input.languageCode ?? DEFAULT_SARVAM_CONFIG.languageCode,
     speaker: input.speaker ?? DEFAULT_SARVAM_CONFIG.speaker,
     pace: input.pace ?? DEFAULT_SARVAM_CONFIG.pace,

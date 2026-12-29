@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DEFAULT_SARVAM_CONFIG, synthesizeSpeech } from "@/lib/sarvam/client";
+import { sanitizeSpeechText } from "@/lib/sarvam/sanitizeSpeech";
 
 const SCRIPT_PATH = path.join(
   process.cwd(),
@@ -17,7 +18,9 @@ const CACHE_PATH = path.join(
 );
 
 const PLAYER_SPEAKER = "dev_en_conversational";
-const BELLKEEPER_SPEAKER = "girish_en_documentary";
+// Default pending audition approval — replace with approved choice from:
+// dev-assets/audio/bellkeeper-auditions/ (rustom_en_suspense, dev_en_recovery, rohan_en_recovery)
+const BELLKEEPER_SPEAKER = process.env.BELLKEEPER_SPEAKER?.trim() || "rustom_en_suspense";
 
 interface ScriptLine {
   id: string;
@@ -37,57 +40,59 @@ interface DeliveryConfig {
 function getDelivery(line: ScriptLine): DeliveryConfig {
   const isBellkeeper = line.character === "bellkeeper";
   const basePace = isBellkeeper ? 0.94 : 0.97;
-  const basePitch = isBellkeeper ? -0.02 : 0;
+  const basePitch = isBellkeeper ? -0.04 : 0;
+  // Always strip XML/expression tags for plain-text synthesis so Sarvam never speaks markup aloud.
+  const plain = sanitizeSpeechText(line.text, { keepSupportedTags: false });
 
   switch (line.id) {
     case "arrival":
-      return { spokenText: line.text, pace: 0.95, pitch: 0, loudness: 0.95 };
+      return { spokenText: plain, pace: 0.95, pitch: 0, loudness: 0.95 };
     case "rope-warning":
-      return { spokenText: `<fear>${line.text}`, pace: 1.06, pitch: 0.02, loudness: 1.1 };
+      return { spokenText: plain, pace: 1.04, pitch: 0.0, loudness: 1.1 };
     case "letter-found":
-      return { spokenText: line.text, pace: 0.95, pitch: 0, loudness: 0.95 };
+      return { spokenText: plain, pace: 0.95, pitch: 0, loudness: 0.95 };
     case "letter-request":
-      return { spokenText: `<confused>${line.text}`, pace: 0.94, pitch: -0.01, loudness: 0.98 };
+      return { spokenText: plain, pace: 0.95, pitch: -0.02, loudness: 0.98 };
     case "remembered":
-      return { spokenText: `<sad>${line.text}`, pace: 0.9, pitch: -0.03, loudness: 0.92 };
+      return { spokenText: plain, pace: 0.92, pitch: -0.04, loudness: 0.92 };
     case "girl-recognized":
-      return { spokenText: `<gasp>That girl... I saw her outside my car.`, pace: 0.92, pitch: 0, loudness: 0.98 };
+      return { spokenText: "That girl... I saw her outside my car.", pace: 0.92, pitch: 0, loudness: 0.98 };
     case "girl-question":
-      return { spokenText: `<surprised>${line.text}`, pace: 0.98, pitch: 0.01, loudness: 1.02 };
+      return { spokenText: plain, pace: 0.98, pitch: -0.02, loudness: 1.02 };
     case "girl-identity":
-      return { spokenText: line.text, pace: 0.98, pitch: 0, loudness: 1.0 };
+      return { spokenText: plain, pace: 0.98, pitch: 0, loudness: 1.0 };
     case "daughter":
-      return { spokenText: `<sad>${line.text}`, pace: 0.88, pitch: -0.03, loudness: 0.9 };
+      return { spokenText: plain, pace: 0.9, pitch: -0.04, loudness: 0.92 };
     case "wish":
-      return { spokenText: `<sad>${line.text}`, pace: 0.87, pitch: -0.03, loudness: 0.92 };
+      return { spokenText: plain, pace: 0.9, pitch: -0.04, loudness: 0.92 };
     case "curse":
-      return { spokenText: `<fear>${line.text}`, pace: 0.88, pitch: -0.03, loudness: 0.9 };
+      return { spokenText: plain, pace: 0.91, pitch: -0.04, loudness: 0.92 };
     case "mechanism-awakes":
-      return { spokenText: `<fear>No, no... <pause> it's moving again!`, pace: 1.05, pitch: 0.02, loudness: 1.08 };
+      return { spokenText: "No, no... it's moving again!", pace: 1.05, pitch: 0.0, loudness: 1.08 };
     case "gear-instruction":
-      return { spokenText: `<fear>${line.text}`, pace: 1.04, pitch: 0.01, loudness: 1.06 };
+      return { spokenText: plain, pace: 1.03, pitch: -0.02, loudness: 1.06 };
     case "gear-solved":
-      return { spokenText: `<sigh>${line.text}`, pace: 0.93, pitch: -0.02, loudness: 0.96 };
+      return { spokenText: plain, pace: 0.94, pitch: -0.03, loudness: 0.96 };
     case "end-loop":
-      return { spokenText: `<fear>${line.text}`, pace: 0.96, pitch: 0.01, loudness: 1.02 };
+      return { spokenText: plain, pace: 0.96, pitch: 0.0, loudness: 1.02 };
     case "undo-wish":
-      return { spokenText: line.text, pace: 0.94, pitch: -0.02, loudness: 1.0 };
+      return { spokenText: plain, pace: 0.94, pitch: -0.03, loudness: 1.0 };
     case "clockmaker-question":
-      return { spokenText: line.text, pace: 1.02, pitch: 0.01, loudness: 1.04 };
+      return { spokenText: plain, pace: 1.02, pitch: 0.0, loudness: 1.04 };
     case "clockmaker-location":
-      return { spokenText: `<sad>${line.text}`, pace: 0.9, pitch: -0.03, loudness: 0.95 };
+      return { spokenText: plain, pace: 0.92, pitch: -0.04, loudness: 0.95 };
     case "granter":
-      return { spokenText: line.text, pace: 0.92, pitch: -0.02, loudness: 0.96 };
+      return { spokenText: plain, pace: 0.93, pitch: -0.03, loudness: 0.96 };
     case "red-man":
-      return { spokenText: `<fear>${line.text}`, pace: 0.95, pitch: 0.01, loudness: 0.98 };
+      return { spokenText: plain, pace: 0.95, pitch: 0.0, loudness: 0.98 };
     case "warning":
-      return { spokenText: `<whisper>${line.text}`, pace: 0.89, pitch: -0.02, loudness: 0.9 };
+      return { spokenText: plain, pace: 0.9, pitch: -0.04, loudness: 0.9 };
     case "escape":
-      return { spokenText: `<fear>${line.text}`, pace: 1.1, pitch: 0.03, loudness: 1.15 };
+      return { spokenText: plain, pace: 1.08, pitch: 0.0, loudness: 1.12 };
     case "objective":
-      return { spokenText: line.text, pace: 0.94, pitch: -0.01, loudness: 0.98 };
+      return { spokenText: plain, pace: 0.94, pitch: -0.01, loudness: 0.98 };
     default:
-      return { spokenText: line.text, pace: basePace, pitch: basePitch, loudness: 1.0 };
+      return { spokenText: plain, pace: basePace, pitch: basePitch, loudness: 1.0 };
   }
 }
 

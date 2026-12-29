@@ -17,7 +17,7 @@ export const CHAPTER_THREE_ASSETS = {
     outsideWind: "/audio/ambience/outside-wind.mp3",
     woodCarving: "/audio/sfx/wood-carving.mp3",
     woodenFloorCreak: "/audio/sfx/wooden-floor-creak.mp3",
-    woodenFootsteps: "/audio/sfx/wooden-footsteps.mp3",
+    woodenFootsteps: "/audio/sfx/wooden-footsteps-short.wav",
     musicBoxClose: "/audio/sfx/music-box-close.mp3",
     drawerOpen: "/audio/sfx/drawer-open.mp3",
     figurineMovement: "/audio/sfx/figurine-movement.mp3",
@@ -54,6 +54,8 @@ export const CHAPTER_THREE_ASSETS = {
     toymakerForgetCar: "/audio/dialogue/chapter-03/toymaker-11-forget-car.wav",
     toymakerManInRed: "/audio/dialogue/chapter-03/toymaker-12-man-in-red.wav",
     toymakerRemember: "/audio/dialogue/chapter-03/toymaker-13-remember.wav",
+    toymakerScareStop: "/audio/dialogue/chapter-03/toymaker-scare-stop.wav",
+    playerScareStanding: "/audio/dialogue/chapter-03/player-scare-standing.wav",
   },
 } as const;
 
@@ -82,6 +84,8 @@ export const CHAPTER_THREE_SUBTITLES = {
   toymakerForgetCar: { speaker: "Toymaker", accent: "#f87171", text: "Forget the car.", src: CHAPTER_THREE_ASSETS.dialogue.toymakerForgetCar },
   toymakerManInRed: { speaker: "Toymaker", accent: "#f87171", text: "And whatever he promises you... don't trust the man in red.", src: CHAPTER_THREE_ASSETS.dialogue.toymakerManInRed },
   toymakerRemember: { speaker: "Toymaker", accent: "#fca5a5", text: "Remember your name.", src: CHAPTER_THREE_ASSETS.dialogue.toymakerRemember },
+  toymakerScareStop: { speaker: "Toymaker", accent: "#fbbf24", text: "I didn't tell you to stop it.", src: CHAPTER_THREE_ASSETS.dialogue.toymakerScareStop },
+  playerScareStanding: { speaker: "Ethan", accent: "#e2e8f0", text: "How long have you been standing there?", src: CHAPTER_THREE_ASSETS.dialogue.playerScareStanding },
 } as const;
 
 export const CHAPTER_THREE_AUDIO_LIST: {
